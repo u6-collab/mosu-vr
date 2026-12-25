@@ -48,8 +48,8 @@
   }
   #sizePanel .row { display: flex; justify-content: space-between; align-items: baseline; }
   #sizePanel label { font-size: 13px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
-  #sizeLabel { font-size: 12.5px; color: #cdeacb; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  #sizeRange { width: 100%; height: 36px; margin: 2px 0 0; accent-color: #8fd07a; cursor: pointer; }
+  #sizeLabel, #heightLabel { font-size: 12.5px; color: #cdeacb; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #sizePanel input[type="range"] { width: 100%; height: 36px; margin: 2px 0 0; accent-color: #8fd07a; cursor: pointer; }
   #sizePresets { display: flex; gap: 6px; margin-top: 2px; }
   #sizePresets button {
     flex: 1; min-height: 36px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
@@ -64,7 +64,8 @@
     display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: stretch;
   }
   .group {
-    display: flex; gap: 8px; padding: 8px; border-radius: 20px;
+    display: flex; flex-wrap: wrap; justify-content: center; max-width: 100%;
+    gap: 8px; padding: 8px; border-radius: 20px;
     background: rgba(18,46,32,.62); backdrop-filter: blur(10px);
     box-shadow: 0 8px 26px rgba(23,60,35,.28);
   }
@@ -91,7 +92,7 @@
   }
   #xrPanel {
     position: absolute; left: 50%; transform: translateX(-50%);
-    bottom: calc(92px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    bottom: calc(152px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
     width: max-content; max-width: min(96vw, 760px);
     background: rgba(18,46,32,.68); color: #eaf6ec; border-radius: 14px;
     padding: 8px 16px 10px; text-align: center; backdrop-filter: blur(8px);
@@ -116,10 +117,18 @@
     #hint { display: none; }
     #sizePanel { width: 186px; right: 10px; padding: 8px 11px 10px; }
     #sizePanel label { font-size: 12px; }
-    #sizeLabel { font-size: 11.5px; }
+    #sizeLabel, #heightLabel { font-size: 11.5px; }
     #sizePresets button { font-size: 11.5px; }
-    .act, .mode { font-size: 15px; padding: 8px 12px; }
-    #xrPanel { bottom: calc(154px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    .act, .mode { font-size: 15px; padding: 8px 10px; white-space: nowrap; justify-content: center; }
+    .act { flex: 1 1 30%; }
+    .act svg { width: 20px; height: 20px; }
+    .mode { flex: 1 1 34%; }
+    #soundBtn { flex: 0 1 auto; }
+    .group { width: 100%; }
+    #xrPanel {
+      top: calc(224px + env(safe-area-inset-top, 0px)); bottom: auto;
+      left: 10px; right: 10px; transform: none; width: auto; max-width: none;
+    }
   }
 </style>
 </head>
@@ -128,7 +137,7 @@
 
 <div id="ui">
   <div id="bubble">もすを よんでるもす</div>
-  <div id="hint">ドラッグで みまわす ・ もすを タップで なでる</div>
+  <div id="hint">ドラッグで みまわす ・ もすを タップで なでる ・ VRは左スティックで歩く</div>
 
   <div id="sizePanel">
     <div class="row"><label for="sizeRange">おおきさ</label><span id="sizeLabel">て のひら・15cm</span></div>
@@ -138,6 +147,8 @@
       <button type="button" data-size="100">て のひら</button>
       <button type="button" data-size="220">おおきい</button>
     </div>
+    <div class="row" style="margin-top:6px"><label for="heightRange">たかさ</label><span id="heightLabel">そのまま</span></div>
+    <input id="heightRange" type="range" min="-60" max="60" value="0" step="5" aria-label="目線の高さ">
   </div>
 
   <div id="xrPanel">
@@ -159,6 +170,18 @@
       <button class="act" id="callBtn" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="#3e7d4e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.6 3H4.4L6 16z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg>
         よぶ
+      </button>
+      <button class="act" id="pokeBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#b5651d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21V8.5a1.8 1.8 0 0 1 3.6 0V12l4.9 1.2c.9.2 1.4 1.2 1 2.1l-1.7 3.9A4 4 0 0 1 13.1 21H9z"/><path d="M4.5 5.5l1.6 1.6M3 10h2.4M6 2.8l.9 2.2"/></svg>
+        つつく
+      </button>
+      <button class="act" id="throwBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#8a5a2b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20c5-9 11-13 18-13" stroke-dasharray="2.6 2.6"/><path d="M17.5 3.2c.4 1 1.3 1.6 2.5 1.8"/><path d="M14.6 8.6c0-2 2-3.4 4.4-3.4s4.4 1.4 4.4 3.4c0 .6-.5 1-1.1 1h-6.6c-.6 0-1.1-.4-1.1-1z" fill="#c99a63"/><path d="M15.6 9.6c.2 3 1.6 5.5 3.4 6.5 1.8-1 3.2-3.5 3.4-6.5"/></svg>
+        なげる
+      </button>
+      <button class="act" id="waveBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#3e6d9e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11.5V6a1.6 1.6 0 0 1 3.2 0V5a1.6 1.6 0 0 1 3.2 0v1a1.6 1.6 0 0 1 3.2 0v6.5c0 4-2.6 7.5-6.6 7.5S4 16.8 3.4 13L2.6 9.4c-.2-1 .9-1.8 1.8-1.2L7 10z"/><path d="M19.5 3.5a5 5 0 0 1 1.8 3M17 2a8 8 0 0 1 3 4.6"/></svg>
+        てをふる
       </button>
     </div>
     <div class="group">
@@ -426,6 +449,8 @@
 
   /* ---------- 切り株（もすの場所） ---------- */
   var STUMP = new THREE.Vector3(0, 0.82, -0.95);
+  var stumpGroup = new THREE.Group();   // MRでも切り株だけ残すため、草原とは別に持つ
+  scene.add(stumpGroup);
   (function () {
     var barkCanvas = document.createElement("canvas");
     barkCanvas.width = 256; barkCanvas.height = 256;
@@ -450,7 +475,7 @@
     );
     stump.position.set(STUMP.x, STUMP.y / 2, STUMP.z);
     stump.castShadow = true; stump.receiveShadow = true;
-    env.add(stump);
+    stumpGroup.add(stump);
 
     var topCanvas = document.createElement("canvas");
     topCanvas.width = topCanvas.height = 256;
@@ -470,14 +495,14 @@
     top.rotation.x = -Math.PI / 2;
     top.position.set(STUMP.x, STUMP.y + 0.001, STUMP.z);
     top.receiveShadow = true;
-    env.add(top);
+    stumpGroup.add(top);
 
     // 苔と草の座布団
     for (var mi = 0; mi < 10; mi++) {
       var ma = rand(0, Math.PI * 2);
       var moss = ball(rand(0.018, 0.034), mat(pick([0x4f9142, 0x5da34c]), 1), 1, 0.35, 1, 0.006);
       moss.position.set(STUMP.x + Math.cos(ma) * rand(0.14, 0.2), STUMP.y + 0.004, STUMP.z + Math.sin(ma) * rand(0.14, 0.2));
-      env.add(moss);
+      stumpGroup.add(moss);
     }
     // きのこ
     [[0.3, -0.72, 1], [0.37, -0.8, 0.7], [-0.32, -0.78, 0.85]].forEach(function (p) {
@@ -506,22 +531,24 @@
     x.fillStyle = "#a67c52"; x.fillRect(0, 0, 512, 320);
     x.strokeStyle = "#7d5836"; x.lineWidth = 14; x.strokeRect(10, 10, 492, 300);
     x.fillStyle = "#fff6e3";
-    x.font = "700 40px 'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif";
+    x.font = "700 35px 'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif";
     x.textAlign = "center";
-    x.fillText("トリガー：なでる", 256, 84);
-    x.fillText("にぎる：どんぐり", 256, 152);
-    x.fillText("てを ちかづけても", 256, 220);
-    x.fillText("なでられるもす", 256, 282);
+    x.fillText("左スティック：あるく", 256, 58);
+    x.fillText("右スティック：むきをかえる", 256, 108);
+    x.fillText("両トリガー：メニュー", 256, 158);
+    x.fillText("にぎる：つかむ・どんぐり", 256, 208);
+    x.fillText("手でも なでられるもす", 256, 258);
+    x.fillText("拍手で よべるもす", 256, 306);
     var tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
-    var board = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.225, 0.018),
+    var board = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.262, 0.018),
       [mat(0x8a6544, 1), mat(0x8a6544, 1), mat(0x8a6544, 1), mat(0x8a6544, 1),
        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }), mat(0x8a6544, 1)]);
-    board.position.set(0.58, 0.58, -1.28);
+    board.position.set(0.6, 0.62, -1.3);
     board.rotation.y = -0.42;
     board.castShadow = true;
     var post = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.026, 0.52, 10), mat(0x7a5636, 1));
-    post.position.set(0.58, 0.25, -1.28);
+    post.position.set(0.6, 0.26, -1.3);
     post.castShadow = true;
     env.add(board); env.add(post);
   })();
@@ -577,9 +604,10 @@
     var m = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24),
       new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
     m.rotation.x = -Math.PI / 2;
-    m.position.y = 0.001;
+    m.position.set(STUMP.x, 0.003, STUMP.z);
+    m.scale.setScalar(2.4);
     m.visible = false;
-    mosuRoot.add(m);
+    stumpGroup.add(m);
     return m;
   })();
 
@@ -665,7 +693,7 @@
   })();
 
   // どんぐり
-  var acorn = (function () {
+  function buildAcornMesh() {
     var g = new THREE.Group();
     var pts = [];
     [[0.001, 0], [0.009, 0.003], [0.015, 0.012], [0.0165, 0.024], [0.013, 0.034], [0.007, 0.039]].forEach(function (p) {
@@ -682,9 +710,10 @@
     stem.rotation.z = -0.45;
     g.add(stem);
     g.visible = false;
-    scaleGroup.add(g);
     return g;
-  })();
+  }
+  var acorn = buildAcornMesh();
+  scaleGroup.add(acorn);
 
   // ハート（絵で描く）
   var heartTex = (function () {
@@ -766,7 +795,7 @@
   var sizeFactor = 1;
   var state = {
     mode: "normal",           // normal / vr / ar
-    petT: -9, acornT: -9, callT: -9, hopT: -9,
+    petT: -9, acornT: -9, callT: -9, hopT: -9, pokeT: -9, waveT: -9, grabT: -9, carrying: false,
     noseUntil: 0, eyesClosedUntil: 0,
     blinkAt: 2, blinkUntil: 0,
     wanderAt: 5, wanderFrom: new THREE.Vector2(0, 0), wanderTo: new THREE.Vector2(0, 0),
@@ -781,7 +810,17 @@
     idle: [["きょうも いい", "てんきもす"], ["くさの においが", "するもす"], ["ひなたぼっこ", "もす"], ["かぜが きもちいいもす"]],
     big: [["おおきく", "なったもす"]],
     small: [["ちいさく", "なったもす"]],
-    palm: [["て のひらサイズ", "もす"]]
+    palm: [["て のひらサイズ", "もす"]],
+    poke: [["つん、されたもす"], ["びっくりしたもす"], ["くすぐったいもす"]],
+    wave: [["やっほーもす"], ["みえたもす"], ["ふりふり もす"]],
+    clap: [["はくしゅ きこえたもす"], ["いくもす"]],
+    grab: [["つかまったもす"], ["たかい たかいもす"]],
+    palmSit: [["て のひらに", "のったもす"], ["あたたかいもす"]],
+    fetch: [["ひろってくるもす"], ["まっててほしいもす"]],
+    brought: [["もってきたもす"], ["はい、どんぐりもす"]],
+    throwIt: [["とんでいったもす"], ["まっててほしいもす"]],
+    eatHand: [["てから たべるもす"], ["おいしいもす"]],
+    wantAcorn: [["どんぐり", "ほしいもす"]]
   };
   function say(lines) {
     bubble.innerHTML = lines.join("<br>");
@@ -816,6 +855,13 @@
   function sndAcorn() { tone(523, 0, 0.18, 0.05, "triangle"); tone(659, 0.1, 0.18, 0.05, "triangle"); tone(784, 0.2, 0.3, 0.055, "triangle"); }
   function sndCall() { tone(784, 0, 0.16, 0.05); tone(1046, 0.13, 0.24, 0.05); }
   function sndHop() { tone(440, 0, 0.12, 0.028, "triangle"); }
+  function sndPoke() { tone(392, 0, 0.14, 0.055, "triangle"); tone(587, 0.08, 0.18, 0.05, "triangle"); }
+  function sndWave() { tone(659, 0, 0.16, 0.05); tone(880, 0.14, 0.16, 0.05); tone(659, 0.28, 0.22, 0.045); }
+  function sndClap() { tone(1318, 0, 0.07, 0.06, "square"); tone(1568, 0.02, 0.09, 0.04, "square"); }
+  function sndGrab() { tone(523, 0, 0.12, 0.045, "triangle"); tone(784, 0.08, 0.2, 0.05, "triangle"); }
+  function sndThrow() { tone(880, 0, 0.12, 0.035, "triangle"); tone(659, 0.09, 0.14, 0.03, "triangle"); tone(494, 0.18, 0.16, 0.025, "triangle"); }
+  function sndMenu() { tone(1046, 0, 0.1, 0.04); tone(1318, 0.07, 0.14, 0.04); }
+  function sndMunch() { tone(330, 0, 0.09, 0.04, "triangle"); tone(294, 0.16, 0.09, 0.04, "triangle"); tone(330, 0.32, 0.09, 0.04, "triangle"); }
 
   /* ---------- 触れ合い ---------- */
   var clockTime = 0;
@@ -832,6 +878,7 @@
     if (state.acornHeld) { pet(); return; }
     state.acornT = clockTime;
     state.acornHeld = true;
+    state.carrying = false;
     state.noseUntil = clockTime + 2.6;
     state.sitting = false;
     acorn.visible = true;
@@ -844,6 +891,7 @@
     state.hopT = clockTime;
     state.noseUntil = clockTime + 1.2;
     state.sitting = false;
+    if (renderer.xr.isPresenting) { comeToPlayer(false); return; }
     say(pick(LINES.call));
     sndCall();
     // 見る人のほうへ寄る
@@ -865,7 +913,7 @@
     }
   }
   function wanderRadius() {
-    if (state.mode === "ar") return 0.05;
+    if (state.mode === "ar" || mosuPlace === "ground") return 0.05;
     return clamp(0.115 - 0.028 * sizeFactor, 0.015, 0.09);
   }
   function startWander(to, dur) {
@@ -890,6 +938,9 @@
     if (e.key === "p" || e.key === "P") pet();
     else if (e.key === "a" || e.key === "A") giveAcorn();
     else if (e.key === "c" || e.key === "C") callMosu();
+    else if (e.key === "t" || e.key === "T") poke();
+    else if (e.key === "f" || e.key === "F") throwAcornDemo();
+    else if (e.key === "w" || e.key === "W") waveBack();
   });
 
   /* ---------- おおきさ ---------- */
@@ -899,7 +950,6 @@
     sizeFactor = v / 100;
     scaleGroup.scale.setScalar(sizeFactor);
     grassDisc.scale.setScalar(sizeFactor);
-    blobShadow.scale.setScalar(sizeFactor);
     speechSprite.position.y = 0.155 * sizeFactor + 0.085;
     var cm = Math.round(15 * sizeFactor);
     sizeLabel.textContent = v === 100 ? "て のひら・15cm" : cm + "cmくらい";
@@ -924,12 +974,13 @@
   function frameCamera() {
     if (state.mode !== "normal") return;
     var cp = Math.cos(orbit.pitch), sp = Math.sin(orbit.pitch);
+    var ty = orbit.target.y + heightOffset * 0.6;
     camera.position.set(
       orbit.target.x + Math.sin(orbit.yaw) * cp * orbit.dist,
-      orbit.target.y + sp * orbit.dist,
+      ty + sp * orbit.dist,
       orbit.target.z + Math.cos(orbit.yaw) * cp * orbit.dist
     );
-    camera.lookAt(orbit.target);
+    camera.lookAt(orbit.target.x, ty, orbit.target.z);
   }
   function resize() {
     var w = window.innerWidth, h = window.innerHeight;
@@ -1048,7 +1099,7 @@
   function updateSupportNote() {
     if (xrState.vr === "確認中" || xrState.ar === "確認中") return;
     // 判定が非対応でもボタンは止めない。押したら実際に試して、理由を画面に出す
-    if (xrState.vr === "対応" && xrState.ar === "対応") setNote("VRは草原、ARはお部屋にもすが出るもす");
+    if (xrState.vr === "対応" && xrState.ar === "対応") setNote("VRは草原、ARはお部屋に切り株ともすが出るもす。左スティックで歩けて、両トリガーでメニューもす");
     else if (xrState.vr === "対応") setNote("VRで草原に入れるもす。VRボタンを押してほしいもす");
     else if (xrState.ar === "対応") setNote("ARでお部屋にもすが出るもす");
     else if (embedded && xrAllowed() === "なし") setNote("埋め込み表示でVR・ARが許可されてないもす。Questブラウザで公開リンクを直接開いて、VRボタンを押してほしいもす");
@@ -1085,18 +1136,18 @@
   // local-floorやhit-testは後付けの段階でのみ頼み、無くてもlocal基準空間で動く。
   function sessionPlan(mode) {
     var plans = mode === "vr" ? [
+      { init: { optionalFeatures: ["local-floor", "hand-tracking"] }, label: "VR・手＋床" },
       { init: null, label: "VR・最小構成（指定なし）" },
       { init: { optionalFeatures: ["local-floor"] }, label: "VR・local-floor付き" }
     ] : [
+      { init: { optionalFeatures: ["hit-test", "local-floor", "hand-tracking"] }, label: "AR・手＋hit-test" },
       { init: null, label: "AR・最小構成（指定なし）" },
-      { init: { optionalFeatures: ["hit-test", "local-floor"] }, label: "AR・hit-test付き" },
-      { init: { optionalFeatures: ["local-floor"] }, label: "AR・local-floor付き" }
+      { init: { optionalFeatures: ["hit-test", "local-floor"] }, label: "AR・hit-test付き" }
     ];
     return plans[xrState.attempt[mode] % plans.length];
   }
   function nextAttempt(mode) {
-    var count = mode === "vr" ? 2 : 3;
-    xrState.attempt[mode] = (xrState.attempt[mode] + 1) % count;
+    xrState.attempt[mode] = (xrState.attempt[mode] + 1) % 3;
   }
   function enterXR(mode) {
     clearXrError();
@@ -1172,11 +1223,19 @@
     xrCalib.frames = 0;
     camera.position.set(0, 0, 0);
     camera.quaternion.identity();
+    dolly.quaternion.identity();
+    calibY = 0;
+    trip = null;
+    mosuPlace = "stump";
+    heldHolder = null; palmHolder = null;
+    closeMenu();
+    handAcornState.mode = "none";
+    if (handAcorn) handAcorn.visible = false;
     if (mode === "ar") {
-      env.visible = false;
+      env.visible = false;   // 草原は消して、切り株ともすだけ現実の部屋に残す
       scene.background = null;
       scene.fog = null;
-      grassDisc.visible = true;
+      grassDisc.visible = false;
       blobShadow.visible = true;
       // 目の前の床あたりに置く（あとでトリガーで置き直せる）
       var camPos = new THREE.Vector3(), camDir = new THREE.Vector3();
@@ -1185,24 +1244,28 @@
       camDir.y = 0;
       if (camDir.lengthSq() < 0.001) camDir.set(0, 0, -1);
       camDir.normalize();
-      arHome.set(camPos.x + camDir.x * 0.8, 0, camPos.z + camDir.z * 0.8);
+      arHome.set(camPos.x + camDir.x * 0.9, STUMP.y, camPos.z + camDir.z * 0.9);
       mosuRoot.position.copy(arHome);
+      stumpGroup.position.set(arHome.x - STUMP.x, arHome.y - STUMP.y, arHome.z - STUMP.z);
       state.faceYawTarget = Math.atan2(-camDir.x, -camDir.z);
       if (xrState.enabledFeatures.indexOf("hit-test") >= 0) {
-        say(["おじゃまするもす。", "ゆかや つくえを", "トリガーで さすと", "そこへ いくもす"]);
+        say(["おじゃまするもす。", "ゆかや つくえを", "トリガーで さすと", "切り株が うごくもす"]);
       } else {
         say(["おじゃまするもす。", "トリガーで なでて", "ほしいもす"]);
       }
       hitTestRequested = false;
       hitTestSource = null;
+      arPlaced = false;
     } else {
       env.visible = true;
       scene.background = SKY.clone();
       scene.fog = new THREE.Fog(0xcfe9f7, 14, 42);
       grassDisc.visible = false;
       blobShadow.visible = false;
+      arHome.copy(STUMP);
+      stumpGroup.position.set(0, 0, 0);
       mosuRoot.position.copy(STUMP);
-      say(["くさはらに", "きたもす"]);
+      say(["くさはらに きたもす。", "左スティックで あるけるもす"]);
     }
     session.addEventListener("end", onSessionEnd);
   }
@@ -1210,6 +1273,17 @@
     state.mode = "normal";
     xrState.requesting = false;
     dolly.position.set(0, 0, 0);
+    dolly.quaternion.identity();
+    calibY = 0;
+    setHeight(0, false);
+    trip = null;
+    mosuPlace = "stump";
+    heldHolder = null; palmHolder = null;
+    closeMenu();
+    handAcornState.mode = "none";
+    if (handAcorn) handAcorn.visible = false;
+    arHome.copy(STUMP);
+    stumpGroup.position.set(0, 0, 0);
     xrCalib.done = false;
     xrCalib.frames = 0;
     renderDiag();
@@ -1240,24 +1314,27 @@
     var tip = ball(0.008, new THREE.MeshBasicMaterial({ color: 0xffffff }), 1, 1, 1);
     tip.castShadow = false;
     c.add(tip);
-    c.addEventListener("selectstart", function () {
+    c.addEventListener("selectstart", function (e) {
+      if (e && e.data && e.data.hand) return;
       ensureAudio();
-      tmpMatrix.identity().extractRotation(c.matrixWorld);
-      raycaster.ray.origin.setFromMatrixPosition(c.matrixWorld);
-      raycaster.ray.direction.set(0, 0, -1).applyMatrix4(tmpMatrix);
-      var hits = raycaster.intersectObject(bodyGroup, true);
-      if (hits.length && hits[0].distance < 2.2) { pet(); pulse(c); return; }
-      if (state.mode === "ar" && reticle.visible) {
-        arHome.copy(reticle.position);
-        say(["ここが いいもす"]);
-        state.hopT = clockTime;
-        pulse(c);
-        return;
-      }
-      callMosu();
+      var h = controllerHolder(i);
+      if (menuOpen) { menuClickFrom(h); pulse(c); return; }
+      pendingSelect = { holder: h, at: clockTime + 0.22 };
+    });
+    c.addEventListener("squeezestart", function (e) {
+      if (e && e.data && e.data.hand) return;
+      ensureAudio();
+      var h = controllerHolder(i);
+      h.squeezeHeld = true;
+      grabOrAcorn(h);
       pulse(c);
     });
-    c.addEventListener("squeezestart", function () { ensureAudio(); giveAcorn(); pulse(c); });
+    c.addEventListener("squeezeend", function (e) {
+      if (e && e.data && e.data.hand) return;
+      var h = controllerHolder(i);
+      h.squeezeHeld = false;
+      releaseHolder(h);
+    });
     dolly.add(c);
     controllers.push(c);
   });
@@ -1272,6 +1349,985 @@
       this.userData.inputSource = e.data;
     });
   });
+
+  /* ---------- 移動・手・メニュー・あそび ---------- */
+  var heightOffset = 0;
+  var arPlaced = true;          // 目線の高さの上げ下げ（実際の姿勢とは別）
+  var calibY = 0;                // 基準空間の原点補正
+  var mosuPlace = "stump";       // stump / ground / held / palm / trip
+  var trip = null;
+  var heldHolder = null, palmHolder = null, palmTiltT = 0;
+  var eatHandAmt = 0;
+  var lastPoke = -9, lastClapAt = -9, clapCount = 0, clapArmed = true;
+  var menuOpen = false, menuGroup = null, menuButtons = [], menuHover = null, menuHoverHolder = null;
+  var menuHeaderCtx = null, menuHeaderTex = null;
+  var pendingSelect = null, pendingPinch = null;
+  var bothTrigWas = false, bothPinchWas = false;
+  var handAcorn = buildAcornMesh();
+  handAcorn.visible = false;
+  scene.add(handAcorn);
+  var handAcornState = { mode: "none", holder: null, vel: new THREE.Vector3(), restAt: 0, eatStart: 0, heartsDone: false };
+  var heightRange = document.getElementById("heightRange");
+  var heightLabel = document.getElementById("heightLabel");
+  var tmpV = new THREE.Vector3(), tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
+  var tmpC = new THREE.Vector3(), tmpD = new THREE.Vector3(), tmpE = new THREE.Vector3(), tmpF = new THREE.Vector3();
+  var tmpHead = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpQ2 = new THREE.Quaternion();
+
+  function mosuCenter(out) {
+    out.copy(mosuRoot.position);
+    out.y += 0.075 * sizeFactor;
+    return out;
+  }
+  function faceToward(p) {
+    var dx = p.x - mosuRoot.position.x, dz = p.z - mosuRoot.position.z;
+    if (dx * dx + dz * dz > 0.0004) state.faceYawTarget = Math.atan2(dx, dz);
+  }
+  function playerFront(dist, y) {
+    var cp = new THREE.Vector3(), cd = new THREE.Vector3();
+    camera.getWorldPosition(cp);
+    camera.getWorldDirection(cd);
+    cd.y = 0;
+    if (cd.lengthSq() < 0.001) cd.set(0, 0, -1);
+    cd.normalize();
+    return new THREE.Vector3(cp.x + cd.x * dist, y == null ? 0 : y, cp.z + cd.z * dist);
+  }
+  function startTrip(to, opts) {
+    opts = opts || {};
+    var from = mosuRoot.position.clone();
+    var dist = from.distanceTo(to);
+    trip = {
+      from: from, to: to.clone(), start: clockTime,
+      dur: opts.dur || clamp(dist / 0.85, 0.45, 3.4),
+      peak: opts.peak != null ? opts.peak : clamp(0.06 + dist * 0.12, 0.06, 0.38),
+      onDone: opts.onDone || null, place: opts.place || "ground"
+    };
+    mosuPlace = "trip";
+    heldHolder = null; palmHolder = null;
+    state.wanderDur = 0;
+    wander.position.set(0, 0, 0);
+    state.sitting = false;
+    faceToward(to);
+  }
+  function tripHome(lines) {
+    startTrip(arHome, {
+      place: "stump",
+      onDone: function () { mosuPlace = "stump"; state.hopT = clockTime; }
+    });
+    if (lines) say(lines);
+  }
+  function comeToPlayer(fromClap) {
+    if (mosuPlace === "held" || mosuPlace === "palm") {
+      state.hopT = clockTime;
+      say(["ここに いるもす"]);
+      sndCall();
+      return;
+    }
+    if (handAcornState.mode === "fetching") {
+      handAcornState.mode = "ground";
+      handAcornState.restAt = clockTime;
+    }
+    var front = playerFront(0.52, 0);
+    if (mosuPlace === "ground" && mosuRoot.position.distanceTo(front) < 0.45) {
+      tripHome(["きりかぶに", "もどるもす"]);
+      sndCall();
+      return;
+    }
+    say(fromClap ? pick(LINES.clap) : pick(LINES.call));
+    sndCall();
+    state.noseUntil = clockTime + 1.6;
+    startTrip(front, {
+      place: "ground",
+      onDone: function () {
+        mosuPlace = "ground";
+        state.hopT = clockTime;
+        camera.getWorldPosition(tmpV);
+        faceToward(tmpV);
+      }
+    });
+  }
+  function poke() {
+    state.pokeT = clockTime;
+    state.hopT = clockTime;
+    state.noseUntil = clockTime + 1.4;
+    state.sitting = false;
+    say(pick(LINES.poke));
+    sndPoke();
+  }
+  function waveBack() {
+    if (clockTime - state.waveT < 1.2) return;
+    state.waveT = clockTime;
+    state.noseUntil = clockTime + 1.6;
+    state.sitting = false;
+    camera.getWorldPosition(tmpV);
+    faceToward(tmpV);
+    say(pick(LINES.wave));
+    burstHearts(4);
+    sndWave();
+  }
+  function clapCall() {
+    state.callT = clockTime;
+    comeToPlayer(true);
+  }
+  function setHeight(cm, announce) {
+    cm = clamp(Math.round(cm), -60, 60);
+    heightOffset = cm / 100;
+    if (heightRange) heightRange.value = cm;
+    if (heightLabel) heightLabel.textContent = cm === 0 ? "そのまま" : (cm > 0 ? "+" + cm + "cm" : cm + "cm");
+    updateMenuHeader();
+    if (announce) {
+      say(cm > 0 ? ["たかくなったもす"] : (cm < 0 ? ["ひくくなったもす"] : ["そのままの", "たかさもす"]));
+      state.noseUntil = clockTime + 1;
+    }
+  }
+
+  /* ----- 手（コントローラーとハンドトラッキングを同じ扱いに） ----- */
+  var holders = [];
+  var gloveMat = new THREE.MeshStandardMaterial({ color: 0xf7e3c2, roughness: 0.85, metalness: 0 });
+  var cuffMat = new THREE.MeshStandardMaterial({ color: 0x8a6544, roughness: 0.95, metalness: 0 });
+  var jointMeshes = [], controllerHandGroups = [];
+  function makeHolder(type, index) {
+    var h = {
+      type: type, index: index, handedness: index === 0 ? "left" : "right",
+      active: false, rayObj: null, gripObj: null, handObj: null, thumbMesh: null,
+      pos: new THREE.Vector3(), prevPos: new THREE.Vector3(), vel: new THREE.Vector3(),
+      tipPos: new THREE.Vector3(), prevTip: new THREE.Vector3(), tipVel: new THREE.Vector3(),
+      normal: new THREE.Vector3(0, 1, 0),
+      rayOrigin: new THREE.Vector3(), rayDir: new THREE.Vector3(0, 0, -1),
+      hasAcorn: false, squeezeHeld: false, pinchHeld: false, btnWas: {},
+      wave: { lastX: null, lastSign: 0, flips: [] }
+    };
+    holders.push(h);
+    return h;
+  }
+  function controllerHolder(i) {
+    for (var k = 0; k < holders.length; k++) {
+      if (holders[k].type === "controller" && holders[k].index === i) return holders[k];
+    }
+    return null;
+  }
+  function buildVirtualHand(h) {
+    // VRで見える仮想の手（MRでは現実の手が見えるので隠す）
+    var g = new THREE.Group();
+    var palm = ball(0.037, gloveMat, 1.12, 0.42, 1.5);
+    palm.position.set(0, -0.012, 0.008);
+    g.add(palm);
+    for (var f = 0; f < 4; f++) {
+      var finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.0085, 0.034, 4, 10), gloveMat);
+      finger.position.set(-0.027 + f * 0.018, -0.008, -0.052);
+      finger.rotation.x = 1.15;
+      finger.castShadow = true;
+      g.add(finger);
+    }
+    var thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.0095, 0.03, 4, 10), gloveMat);
+    thumb.position.set(h.handedness === "left" ? 0.04 : -0.04, -0.006, -0.018);
+    thumb.rotation.set(0.9, 0, h.handedness === "left" ? -0.7 : 0.7);
+    thumb.castShadow = true;
+    g.add(thumb);
+    h.thumbMesh = thumb;
+    var cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.037, 0.05, 14), cuffMat);
+    cuff.position.set(0, -0.014, 0.082);
+    cuff.rotation.x = Math.PI / 2;
+    g.add(cuff);
+    g.position.set(0, -0.018, 0.012);
+    g.rotation.x = 0.22;
+    h.gripObj.add(g);
+    controllerHandGroups.push(g);
+  }
+  function buildJointMeshes(h) {
+    var joints = h.handObj.joints;
+    Object.keys(joints).forEach(function (name) {
+      var joint = joints[name];
+      if (joint.userData.mesh) return;
+      var r = name.indexOf("tip") >= 0 ? 0.0095
+        : name === "wrist" ? 0.026
+        : name.indexOf("metacarpal") >= 0 ? 0.0155 : 0.0115;
+      var m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), gloveMat);
+      if (name === "wrist") m.scale.set(1.25, 0.65, 1.45);
+      m.castShadow = true;
+      joint.add(m);
+      joint.userData.mesh = m;
+      jointMeshes.push(m);
+      if (name === "middle-finger-metacarpal") {
+        var pad = ball(0.034, gloveMat, 1.3, 0.42, 1.65);
+        pad.position.set(0, -0.006, 0.012);
+        joint.add(pad);
+        jointMeshes.push(pad);
+      }
+    });
+  }
+  [0, 1].forEach(function (i) {
+    var hc = makeHolder("controller", i);
+    hc.rayObj = controllers[i];
+    hc.gripObj = renderer.xr.getControllerGrip(i);
+    dolly.add(hc.gripObj);
+    buildVirtualHand(hc);
+    hc.rayObj.addEventListener("connected", function (e) {
+      hc.handedness = e.data.handedness || hc.handedness;
+      if (hc.thumbMesh) {
+        hc.thumbMesh.position.x = hc.handedness === "left" ? 0.04 : -0.04;
+        hc.thumbMesh.rotation.z = hc.handedness === "left" ? -0.7 : 0.7;
+      }
+    });
+    hc.rayObj.addEventListener("disconnected", function () {
+      hc.rayObj.userData.inputSource = null;
+      hc.active = false;
+    });
+
+    var hh = makeHolder("hand", i);
+    hh.handObj = renderer.xr.getHand(i);
+    dolly.add(hh.handObj);
+    hh.handObj.addEventListener("connected", function (e) {
+      hh.handedness = e.data.handedness || hh.handedness;
+      buildJointMeshes(hh);
+    });
+    hh.handObj.addEventListener("disconnected", function () { hh.active = false; });
+    hh.handObj.addEventListener("pinchstart", function () {
+      ensureAudio();
+      hh.pinchHeld = true;
+      if (menuOpen) { menuClickFrom(hh); return; }
+      grabOrAcorn(hh);
+    });
+    hh.handObj.addEventListener("pinchend", function () {
+      hh.pinchHeld = false;
+      releaseHolder(hh);
+    });
+  });
+
+  function holderNearMosu(h) {
+    return h.pos.distanceTo(mosuCenter(tmpV)) < 0.25 + 0.1 * sizeFactor;
+  }
+  function grabOrAcorn(h) {
+    if (menuOpen) return;
+    if (holderNearMosu(h) && mosuPlace !== "trip") grabMosu(h);
+    else pendingPinch = { holder: h, at: clockTime + 0.22 };
+  }
+  function grabMosu(h) {
+    if (handAcornState.holder === h && handAcornState.mode === "hand") {
+      handAcornState.mode = "none";
+      handAcorn.visible = false;
+      h.hasAcorn = false;
+    }
+    if (handAcornState.mode === "fetching") handAcornState.mode = "ground";
+    trip = null;
+    state.carrying = false;
+    state.acornHeld = false;
+    acorn.visible = false;
+    mosuPlace = "held";
+    heldHolder = h;
+    palmHolder = null;
+    palmTiltT = 0;
+    state.grabT = clockTime;
+    state.noseUntil = clockTime + 1.8;
+    state.sitting = false;
+    say(pick(LINES.grab));
+    burstHearts(5);
+    sndGrab();
+    if (h.type === "controller") pulse(h.rayObj);
+  }
+  function releaseHolder(h) {
+    if (heldHolder === h && mosuPlace === "held") {
+      heldHolder = null;
+      if (h.normal.y > 0.28) {
+        mosuPlace = "palm";
+        palmHolder = h;
+        palmTiltT = 0;
+        say(pick(LINES.palmSit));
+        burstHearts(6);
+        sndPet();
+      } else {
+        tripHome(["もどるもす"]);
+      }
+      return;
+    }
+    if (handAcornState.holder === h && handAcornState.mode === "hand") throwOrEat(h);
+  }
+  function spawnHandAcorn(h) {
+    if (handAcornState.mode === "hand" || handAcornState.mode === "flying" ||
+        handAcornState.mode === "eating" || handAcornState.mode === "fetching") return;
+    handAcornState.mode = "hand";
+    handAcornState.holder = h;
+    h.hasAcorn = true;
+    handAcorn.visible = true;
+    handAcorn.scale.setScalar(1);
+    handAcorn.position.copy(h.pos).addScaledVector(h.normal, 0.04);
+    state.noseUntil = clockTime + 1.6;
+    faceToward(h.pos);
+    if (h.pos.distanceTo(mosuCenter(tmpV)) > 0.65 && mosuPlace === "stump") {
+      say(pick(LINES.wantAcorn));
+      startTrip(playerFront(0.5, 0), {
+        place: "ground",
+        onDone: function () { mosuPlace = "ground"; camera.getWorldPosition(tmpV); faceToward(tmpV); }
+      });
+    } else {
+      say(["どんぐりもす"]);
+    }
+    sndGrab();
+  }
+  function startEatFromHand() {
+    handAcornState.mode = "eating";
+    handAcornState.eatStart = clockTime;
+    handAcornState.heartsDone = false;
+    if (handAcornState.holder) handAcornState.holder.hasAcorn = false;
+    state.noseUntil = clockTime + 2.2;
+    say(pick(LINES.eatHand));
+    sndMunch();
+  }
+  function throwOrEat(h) {
+    var speed = h.vel.length();
+    parts.head.getWorldPosition(tmpHead);
+    h.hasAcorn = false;
+    if (speed < 0.5 && h.pos.distanceTo(tmpHead) < 0.55) {
+      startEatFromHand();
+      return;
+    }
+    handAcornState.mode = "flying";
+    handAcornState.holder = null;
+    if (speed >= 0.5) {
+      handAcornState.vel.copy(h.vel).multiplyScalar(1.15);
+      handAcornState.vel.y += 0.35;
+      say(pick(LINES.throwIt));
+      sndThrow();
+    } else {
+      handAcornState.vel.copy(h.vel).multiplyScalar(0.4);
+    }
+    faceToward(handAcorn.position);
+  }
+  function startFetch() {
+    if (handAcornState.mode !== "ground") return;
+    handAcornState.mode = "fetching";
+    var target = handAcorn.position.clone();
+    target.y = 0;
+    var stop = target.clone();
+    tmpV.copy(mosuRoot.position).sub(target); tmpV.y = 0;
+    if (tmpV.lengthSq() > 0.001) stop.addScaledVector(tmpV.normalize(), 0.09);
+    say(pick(LINES.fetch));
+    state.noseUntil = clockTime + 2;
+    startTrip(stop, {
+      place: "ground",
+      onDone: function () {
+        if (handAcornState.mode !== "fetching") return;
+        handAcornState.mode = "none";
+        handAcorn.visible = false;
+        state.carrying = true;
+        state.acornHeld = true;
+        acorn.visible = true;
+        acorn.scale.setScalar(1);
+        sndGrab();
+        var back = renderer.xr.isPresenting ? playerFront(0.5, 0) : arHome.clone();
+        startTrip(back, {
+          place: renderer.xr.isPresenting ? "ground" : "stump",
+          onDone: function () {
+            mosuPlace = renderer.xr.isPresenting ? "ground" : "stump";
+            state.carrying = false;
+            state.acornT = clockTime - 0.45;
+            state.noseUntil = clockTime + 2.4;
+            say(pick(LINES.brought));
+            burstHearts(8);
+            sndAcorn();
+            camera.getWorldPosition(tmpV);
+            faceToward(tmpV);
+          }
+        });
+      }
+    });
+  }
+  function throwAcornDemo() {
+    if (handAcornState.mode === "hand" || handAcornState.mode === "flying" ||
+        handAcornState.mode === "eating" || handAcornState.mode === "fetching" ||
+        handAcornState.mode === "ground") return;
+    if (mosuPlace === "held" || mosuPlace === "palm" || mosuPlace === "trip") return;
+    var from = new THREE.Vector3(), dir = new THREE.Vector3();
+    camera.getWorldPosition(from);
+    camera.getWorldDirection(dir);
+    from.addScaledVector(dir, 0.25);
+    from.y -= 0.04;
+    var target;
+    if (renderer.xr.isPresenting) {
+      target = playerFront(rand(1.0, 1.5), 0);
+      target.x += rand(-0.4, 0.4); target.z += rand(-0.4, 0.4);
+    } else {
+      var a = rand(0, Math.PI * 2), r = rand(0.3, 0.55);
+      target = new THREE.Vector3(STUMP.x + Math.cos(a) * r, 0, STUMP.z + Math.sin(a) * r);
+    }
+    var T = 0.85, g = 5.5;
+    handAcorn.position.copy(from);
+    handAcorn.scale.setScalar(1);
+    handAcorn.visible = true;
+    handAcornState.mode = "flying";
+    handAcornState.holder = null;
+    handAcornState.vel.set(
+      (target.x - from.x) / T,
+      (target.y - from.y) / T + 0.5 * g * T,
+      (target.z - from.z) / T
+    );
+    say(pick(LINES.throwIt));
+    sndThrow();
+    faceToward(target);
+  }
+  function doSelect(h) {
+    if (!h) return;
+    raycaster.set(h.rayOrigin, h.rayDir);
+    var hits = raycaster.intersectObject(bodyGroup, true);
+    if (hits.length && hits[0].distance < 2.4) { pet(); pulse(h.rayObj); return; }
+    if (state.mode === "ar" && reticle.visible) {
+      tmpV.set(arHome.x, arHome.y - STUMP.y, arHome.z);
+      if (reticle.position.distanceTo(tmpV) > 0.3) {
+        arHome.set(reticle.position.x, reticle.position.y + STUMP.y, reticle.position.z);
+        stumpGroup.position.set(arHome.x - STUMP.x, arHome.y - STUMP.y, arHome.z - STUMP.z);
+        say(["ここが いいもす"]);
+        state.hopT = clockTime;
+        pulse(h.rayObj);
+        return;
+      }
+    }
+    callMosu();
+    pulse(h.rayObj);
+  }
+
+  /* ----- メニュー（両トリガー／両ピンチ） ----- */
+  function roundedRectPath(x, ox, oy, w, h, r) {
+    x.beginPath();
+    x.moveTo(ox + r, oy);
+    x.lineTo(ox + w - r, oy); x.arcTo(ox + w, oy, ox + w, oy + r, r);
+    x.lineTo(ox + w, oy + h - r); x.arcTo(ox + w, oy + h, ox + w - r, oy + h, r);
+    x.lineTo(ox + r, oy + h); x.arcTo(ox, oy + h, ox, oy + h - r, r);
+    x.lineTo(ox, oy + r); x.arcTo(ox, oy, ox + r, oy, r);
+    x.closePath();
+  }
+  function buildMenu() {
+    menuGroup = new THREE.Group();
+    var back = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.54, 0.6),
+      new THREE.MeshBasicMaterial({ color: 0x17301f, transparent: true, opacity: 0.86, depthWrite: false })
+    );
+    back.position.z = -0.004;
+    menuGroup.add(back);
+
+    var hc = document.createElement("canvas");
+    hc.width = 640; hc.height = 140;
+    menuHeaderCtx = hc.getContext("2d");
+    menuHeaderTex = new THREE.CanvasTexture(hc);
+    menuHeaderTex.colorSpace = THREE.SRGBColorSpace;
+    var header = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.48, 0.105),
+      new THREE.MeshBasicMaterial({ map: menuHeaderTex, transparent: true, depthWrite: false })
+    );
+    header.position.set(0, 0.232, 0.002);
+    menuGroup.add(header);
+
+    var defs = [
+      ["たかさ ＋", "目線を上げる", "heightUp"],
+      ["たかさ −", "目線を下げる", "heightDown"],
+      ["なでる", "きもちいい", "pet"],
+      ["つつく", "つん、とする", "poke"],
+      ["どんぐり", "あげる", "acorn"],
+      ["よぶ", "拍手のかわり", "call"],
+      ["おおきく", "もすを大きく", "sizeUp"],
+      ["ちいさく", "もすを小さく", "sizeDown"],
+      ["とじる", "メニューを閉じる", "close"]
+    ];
+    defs.forEach(function (def, idx) {
+      var c = document.createElement("canvas");
+      c.width = 280; c.height = 190;
+      var x = c.getContext("2d");
+      x.fillStyle = "#fffdf4";
+      roundedRectPath(x, 5, 5, 270, 180, 34);
+      x.fill();
+      x.strokeStyle = "#8a6544"; x.lineWidth = 7;
+      roundedRectPath(x, 5, 5, 270, 180, 34);
+      x.stroke();
+      x.fillStyle = "#1d3a26";
+      x.textAlign = "center";
+      x.font = "700 52px 'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif";
+      x.fillText(def[0], 140, 88);
+      x.fillStyle = "#5a7a5f";
+      x.font = "700 33px 'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif";
+      x.fillText(def[1], 140, 142);
+      var tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      var btn = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.152, 0.103),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
+      );
+      btn.position.set(-0.168 + (idx % 3) * 0.168, 0.118 - Math.floor(idx / 3) * 0.128, 0.004);
+      btn.userData.action = def[2];
+      menuGroup.add(btn);
+      menuButtons.push(btn);
+    });
+    menuGroup.visible = false;
+    scene.add(menuGroup);
+    updateMenuHeader();
+  }
+  function updateMenuHeader() {
+    if (!menuHeaderCtx) return;
+    var x = menuHeaderCtx;
+    x.clearRect(0, 0, 640, 140);
+    x.textAlign = "center";
+    x.fillStyle = "#f2f8f0";
+    x.font = "800 54px 'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif";
+    x.fillText("メニュー", 320, 58);
+    var cm = Math.round(heightOffset * 100);
+    x.fillStyle = "#cdeacb";
+    x.font = "700 38px 'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif";
+    x.fillText("たかさ " + (cm > 0 ? "+" + cm : cm) + "cm ・ おおきさ " + Math.round(15 * sizeFactor) + "cm", 320, 116);
+    menuHeaderTex.needsUpdate = true;
+  }
+  function openMenu() {
+    if (heldHolder) releaseHolder(heldHolder);
+    pendingSelect = null;
+    pendingPinch = null;
+    var cp = new THREE.Vector3(), cd = new THREE.Vector3();
+    camera.getWorldPosition(cp);
+    camera.getWorldDirection(cd);
+    menuGroup.position.copy(cp).addScaledVector(cd, 0.58);
+    menuGroup.position.y = clamp(menuGroup.position.y, cp.y - 0.35, cp.y + 0.15);
+    menuGroup.lookAt(cp);
+    menuGroup.visible = true;
+    menuOpen = true;
+    updateMenuHeader();
+    say(["メニューもす"]);
+    sndMenu();
+  }
+  function closeMenu() {
+    menuOpen = false;
+    menuHover = null;
+    menuHoverHolder = null;
+    if (menuGroup) menuGroup.visible = false;
+  }
+  function toggleMenu() {
+    if (menuOpen) { closeMenu(); sndMenu(); }
+    else openMenu();
+  }
+  function activateMenu(action) {
+    sndMenu();
+    if (action === "heightUp") setHeight(heightOffset * 100 + 10, true);
+    else if (action === "heightDown") setHeight(heightOffset * 100 - 10, true);
+    else if (action === "sizeUp" || action === "sizeDown") {
+      var v = clamp(+sizeRange.value + (action === "sizeUp" ? 20 : -20), 50, 300);
+      sizeRange.value = v;
+      applySize(v, false);
+      updateMenuHeader();
+      state.hopT = clockTime;
+      state.noseUntil = clockTime + 1.2;
+      say(v === 100 ? LINES.palm[0] : (v > 100 ? LINES.big[0] : LINES.small[0]));
+    }
+    else if (action === "close") closeMenu();
+    else {
+      closeMenu();
+      if (action === "pet") pet();
+      else if (action === "poke") poke();
+      else if (action === "acorn") giveAcorn();
+      else if (action === "call") callMosu();
+    }
+  }
+  function menuClickFrom(h) {
+    if (!menuOpen || !menuHover || menuHoverHolder !== h) return;
+    activateMenu(menuHover.userData.action);
+    if (h.type === "controller") pulse(h.rayObj);
+  }
+  function updateMenuHover() {
+    if (!menuOpen) return;
+    var best = null, bestHolder = null, bestDist = 3;
+    holders.forEach(function (h) {
+      if (!h.active) return;
+      raycaster.set(h.rayOrigin, h.rayDir);
+      var hits = raycaster.intersectObjects(menuButtons, false);
+      if (hits.length && hits[0].distance < bestDist) {
+        best = hits[0].object;
+        bestHolder = h;
+        bestDist = hits[0].distance;
+      }
+    });
+    menuHover = best;
+    menuHoverHolder = bestHolder;
+    menuButtons.forEach(function (b) {
+      var on = b === menuHover;
+      b.scale.setScalar(on ? 1.08 : 1);
+      b.material.color.setHex(on ? 0xffe3a8 : 0xffffff);
+    });
+  }
+  buildMenu();
+
+  /* ----- 移動（左スティック歩行・右スティック滑らか回転） ----- */
+  function stickAxes(gp) {
+    if (!gp || !gp.axes) return [0, 0];
+    if (gp.axes.length >= 4) return [gp.axes[2] || 0, gp.axes[3] || 0];
+    return [gp.axes[0] || 0, gp.axes[1] || 0];
+  }
+  function deadZone(v) {
+    var d = 0.18;
+    if (Math.abs(v) < d) return 0;
+    return (v - Math.sign(v) * d) / (1 - d);
+  }
+  function gamepadOf(h) {
+    var src = h && h.rayObj ? h.rayObj.userData.inputSource : null;
+    return src && src.gamepad ? src.gamepad : null;
+  }
+  function updateLocomotion(dt) {
+    var left = null, right = null, trigL = false, trigR = false;
+    holders.forEach(function (h) {
+      if (h.type !== "controller") return;
+      var gp = gamepadOf(h);
+      if (!gp) return;
+      if (h.handedness === "left") { left = h; trigL = !!(gp.buttons[0] && gp.buttons[0].pressed); }
+      if (h.handedness === "right") { right = h; trigR = !!(gp.buttons[0] && gp.buttons[0].pressed); }
+      [4, 5].forEach(function (bi) {
+        var pressed = !!(gp.buttons[bi] && gp.buttons[bi].pressed);
+        if (pressed && !h.btnWas[bi] && !menuOpen) {
+          ensureAudio();
+          if (bi === 4) pet(); else callMosu();
+        }
+        h.btnWas[bi] = pressed;
+      });
+    });
+    if (trigL && trigR && !bothTrigWas) {
+      bothTrigWas = true;
+      pendingSelect = null;
+      toggleMenu();
+    } else if (!trigL || !trigR) {
+      bothTrigWas = false;
+    }
+    var pinchCount = 0;
+    holders.forEach(function (h) { if (h.type === "hand" && h.pinchHeld) pinchCount++; });
+    if (pinchCount >= 2 && !bothPinchWas) {
+      bothPinchWas = true;
+      pendingPinch = null;
+      toggleMenu();
+    } else if (pinchCount < 2) {
+      bothPinchWas = false;
+    }
+
+    if (left) {
+      var la = stickAxes(gamepadOf(left));
+      var mx = deadZone(la[0]), my = deadZone(la[1]);
+      if (mx !== 0 || my !== 0) {
+        camera.getWorldDirection(tmpA);
+        tmpA.y = 0;
+        if (tmpA.lengthSq() < 0.001) tmpA.set(0, 0, -1);
+        tmpA.normalize();
+        tmpB.set(-tmpA.z, 0, tmpA.x);   // 右方向
+        tmpC.set(0, 0, 0).addScaledVector(tmpA, -my).addScaledVector(tmpB, mx);
+        var len = tmpC.length();
+        if (len > 0.001) {
+          tmpC.normalize();
+          dolly.position.addScaledVector(tmpC, dt * 1.25 * Math.min(1, len));
+          var maxR = state.mode === "ar" ? 4 : 10;
+          var rr = Math.hypot(dolly.position.x, dolly.position.z);
+          if (rr > maxR) {
+            dolly.position.x *= maxR / rr;
+            dolly.position.z *= maxR / rr;
+          }
+        }
+      }
+    }
+    if (right) {
+      var ra = stickAxes(gamepadOf(right));
+      var tx = deadZone(ra[0]);
+      if (tx !== 0) {
+        var angle = -tx * dt * 1.7;   // 右に倒すと右へ滑らかに向く
+        camera.getWorldPosition(tmpA);
+        dolly.position.sub(tmpA).applyAxisAngle(tmpB.set(0, 1, 0), angle).add(tmpA);
+        dolly.quaternion.premultiply(tmpQ.setFromAxisAngle(tmpB, angle));
+      }
+    }
+  }
+
+  /* ----- 手の位置・なでる／つつく／手を振る／拍手 ----- */
+  function detectWave(h, dt, t) {
+    tmpA.copy(h.pos);
+    camera.worldToLocal(tmpA);
+    if (tmpA.y < -0.32 || tmpA.y > 0.42 || tmpA.z > -0.12 || dt <= 0) {
+      h.wave.lastX = null;
+      return;
+    }
+    if (h.wave.lastX === null) { h.wave.lastX = tmpA.x; return; }
+    var vx = (tmpA.x - h.wave.lastX) / dt;
+    h.wave.lastX = tmpA.x;
+    var sign = vx > 0.28 ? 1 : (vx < -0.28 ? -1 : 0);
+    if (sign !== 0) {
+      if (h.wave.lastSign !== 0 && sign !== h.wave.lastSign) h.wave.flips.push(t);
+      h.wave.lastSign = sign;
+    }
+    h.wave.flips = h.wave.flips.filter(function (ft) { return t - ft < 1.4; });
+    if (h.wave.flips.length >= 3) {
+      h.wave.flips = [];
+      waveBack();
+    }
+  }
+  function updateHolders(dt, t) {
+    holders.forEach(function (h) {
+      var was = h.active;
+      if (h.type === "controller") {
+        var src = h.rayObj.userData.inputSource;
+        h.active = !!(src && !src.hand && (h.gripObj.visible || h.rayObj.visible));
+        if (h.active) {
+          h.rayObj.getWorldPosition(h.tipPos);
+          h.rayObj.getWorldQuaternion(tmpQ2);
+          h.rayDir.set(0, 0, -1).applyQuaternion(tmpQ2).normalize();
+          h.tipPos.addScaledVector(h.rayDir, 0.07);
+          h.rayOrigin.copy(h.tipPos);
+          if (h.gripObj.visible) {
+            h.gripObj.getWorldPosition(h.pos);
+            h.gripObj.getWorldQuaternion(tmpQ);
+            h.normal.set(0, 1, 0).applyQuaternion(tmpQ).normalize();
+            h.pos.addScaledVector(h.normal, 0.025);
+          } else {
+            h.pos.copy(h.tipPos).addScaledVector(h.rayDir, 0.03);
+            h.pos.y -= 0.03;
+            h.normal.set(0, 1, 0);
+          }
+        }
+      } else {
+        var j = h.handObj.joints;
+        var wrist = j["wrist"], mid = j["middle-finger-metacarpal"];
+        var idx = j["index-finger-metacarpal"], pky = j["pinky-finger-metacarpal"];
+        var tip = j["index-finger-tip"], prox = j["index-finger-phalanx-proximal"];
+        h.active = !!(wrist && mid && idx && pky && tip && wrist.visible && tip.visible);
+        if (h.active) {
+          wrist.getWorldPosition(tmpA);
+          mid.getWorldPosition(tmpB);
+          idx.getWorldPosition(tmpC);
+          pky.getWorldPosition(tmpD);
+          tmpE.copy(tmpC).sub(tmpA);
+          tmpF.copy(tmpD).sub(tmpA);
+          h.normal.crossVectors(tmpE, tmpF);
+          if (h.normal.lengthSq() < 1e-8) h.normal.set(0, 1, 0);
+          else h.normal.normalize();
+          if (h.handedness === "left") h.normal.multiplyScalar(-1);
+          h.pos.copy(tmpA).add(tmpB).multiplyScalar(0.5).addScaledVector(h.normal, 0.012);
+          tip.getWorldPosition(h.tipPos);
+          if (prox) {
+            prox.getWorldPosition(tmpA);
+            h.rayDir.copy(h.tipPos).sub(tmpA);
+            if (h.rayDir.lengthSq() < 1e-8) h.rayDir.set(0, 0, -1);
+            else h.rayDir.normalize();
+          }
+          h.rayOrigin.copy(h.tipPos);
+        }
+      }
+      if (h.active && !was) {
+        h.prevPos.copy(h.pos);
+        h.prevTip.copy(h.tipPos);
+        h.vel.set(0, 0, 0);
+        h.tipVel.set(0, 0, 0);
+      } else if (h.active && dt > 0) {
+        tmpV.copy(h.pos).sub(h.prevPos).divideScalar(dt);
+        h.vel.lerp(tmpV, 0.45);
+        tmpV.copy(h.tipPos).sub(h.prevTip).divideScalar(dt);
+        h.tipVel.lerp(tmpV, 0.45);
+        h.prevPos.copy(h.pos);
+        h.prevTip.copy(h.tipPos);
+      }
+    });
+
+    var showVirtual = state.mode === "vr";
+    controllerHandGroups.forEach(function (g) { g.visible = showVirtual; });
+    jointMeshes.forEach(function (m) { m.visible = showVirtual; });
+
+    if (!renderer.xr.isPresenting || menuOpen) return;
+    parts.head.getWorldPosition(tmpHead);
+    holders.forEach(function (h) {
+      if (!h.active) return;
+      var holdingThis = heldHolder === h || palmHolder === h;
+      if (!holdingThis && !h.hasAcorn && mosuPlace !== "trip") {
+        var thresh = 0.1 + 0.05 * sizeFactor;
+        var tipSpeed = h.tipVel.length();
+        if (h.tipPos.distanceTo(tmpHead) < thresh) {
+          if (tipSpeed > 0.55 && t - lastPoke > 1.2) {
+            lastPoke = t;
+            poke();
+            if (h.type === "controller") pulse(h.rayObj);
+          } else if (tipSpeed <= 0.55 && t - lastProxPet > 1.15) {
+            lastProxPet = t;
+            pet();
+            if (h.type === "controller") pulse(h.rayObj);
+          }
+        } else {
+          var palmSpeed = h.vel.length();
+          if (h.pos.distanceTo(tmpHead) < thresh + 0.04 &&
+              palmSpeed > 0.04 && palmSpeed < 0.55 && t - lastProxPet > 1.4) {
+            lastProxPet = t;
+            pet();
+          }
+        }
+      }
+      if (!holdingThis && !h.hasAcorn) detectWave(h, dt, t);
+    });
+
+    // 拍手：両手（両コントローラー）が速く近づいて触れたら1回
+    var act = holders.filter(function (h) { return h.active && heldHolder !== h && palmHolder !== h; });
+    var minDist = 99;
+    for (var i = 0; i < act.length; i++) {
+      for (var k = i + 1; k < act.length; k++) {
+        if (act[i].type !== act[k].type) continue;
+        tmpA.copy(act[k].pos).sub(act[i].pos);
+        var dist = tmpA.length();
+        minDist = Math.min(minDist, dist);
+        if (dist > 0.001 && dist < 0.1 && clapArmed) {
+          tmpB.copy(act[k].vel).sub(act[i].vel);
+          var closing = -tmpB.dot(tmpA.normalize());
+          if (closing > 0.3) {
+            clapArmed = false;
+            sndClap();
+            state.noseUntil = t + 0.9;
+            camera.getWorldPosition(tmpV);
+            faceToward(tmpV);
+            if (t - lastClapAt < 1.6) clapCount++;
+            else clapCount = 1;
+            lastClapAt = t;
+            if (clapCount >= 2) {
+              clapCount = 0;
+              clapCall();
+            }
+          }
+        }
+      }
+    }
+    if (minDist > 0.17) clapArmed = true;
+  }
+
+  function updateXR(dt, t) {
+    if (!renderer.xr.isPresenting) return;
+    dolly.position.y = calibY + heightOffset;
+    updateLocomotion(dt);
+    updateHolders(dt, t);
+    if (pendingSelect && t >= pendingSelect.at) {
+      var ps = pendingSelect;
+      pendingSelect = null;
+      if (!menuOpen) doSelect(ps.holder);
+    }
+    if (pendingPinch && t >= pendingPinch.at) {
+      var pp = pendingPinch;
+      pendingPinch = null;
+      if (!menuOpen && (pp.holder.pinchHeld || pp.holder.squeezeHeld)) spawnHandAcorn(pp.holder);
+    }
+    updateMenuHover();
+  }
+
+  function updateMosuPlace(dt, t) {
+    if (trip) {
+      var k = (t - trip.start) / trip.dur;
+      if (k >= 1) {
+        mosuRoot.position.copy(trip.to);
+        var cb = trip.onDone;
+        mosuPlace = trip.place;
+        trip = null;
+        if (cb) cb();
+      } else {
+        var e = smooth(k);
+        mosuRoot.position.lerpVectors(trip.from, trip.to, e);
+        mosuRoot.position.y = lerp(trip.from.y, trip.to.y, e) + Math.sin(k * Math.PI) * trip.peak +
+          Math.abs(Math.sin(k * Math.PI * Math.max(2, Math.round(trip.dur * 2.2)))) * 0.018 * sizeFactor;
+        faceToward(trip.to);
+      }
+      return;
+    }
+    if (mosuPlace === "held" || mosuPlace === "palm") {
+      var h = heldHolder || palmHolder;
+      if (!h || !h.active) {
+        heldHolder = null; palmHolder = null;
+        tripHome(["もどるもす"]);
+        return;
+      }
+      mosuRoot.position.lerp(h.pos, 1 - Math.pow(0.0000001, dt));
+      wander.position.lerp(tmpV.set(0, 0, 0), 1 - Math.pow(0.001, dt));
+      camera.getWorldPosition(tmpV);
+      faceToward(tmpV);
+      if (mosuPlace === "palm") {
+        if (h.normal.y < -0.15) {
+          palmTiltT += dt;
+          if (palmTiltT > 0.45) {
+            palmHolder = null;
+            tripHome(["おちちゃうもす"]);
+          }
+        } else {
+          palmTiltT = Math.max(0, palmTiltT - dt * 2);
+        }
+      }
+      return;
+    }
+    if (mosuPlace === "stump") {
+      mosuRoot.position.lerp(arHome, 1 - Math.pow(0.0001, dt));
+    }
+    if (state.wanderDur === 0 && renderer.xr.isPresenting) {
+      camera.getWorldPosition(tmpV);
+      var desired = Math.atan2(tmpV.x - mosuRoot.position.x, tmpV.z - mosuRoot.position.z);
+      var diff = desired - state.faceYawTarget;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      if (Math.abs(diff) > 0.75) state.faceYawTarget = desired;
+    }
+  }
+
+  function updateHandAcorn(dt, t) {
+    var st = handAcornState;
+    if (st.mode === "hand" && st.holder) {
+      if (!st.holder.active) {
+        st.holder.hasAcorn = false;
+        st.mode = "flying";
+        st.vel.set(0, 0, 0);
+        st.holder = null;
+      } else {
+        handAcorn.position.copy(st.holder.pos).addScaledVector(st.holder.normal, 0.04);
+        handAcorn.rotation.y += dt * 1.5;
+        parts.head.getWorldPosition(tmpHead);
+        if (mosuPlace !== "trip" && handAcorn.position.distanceTo(tmpHead) < 0.16 + 0.04 * sizeFactor) {
+          startEatFromHand();
+        }
+      }
+    } else if (st.mode === "eating") {
+      var k = (t - st.eatStart) / 1.5;
+      parts.head.getWorldPosition(tmpHead);
+      tmpV.set(Math.sin(state.faceYaw), 0, Math.cos(state.faceYaw));
+      tmpHead.addScaledVector(tmpV, 0.055 * sizeFactor);
+      tmpHead.y -= 0.015;
+      handAcorn.position.lerp(tmpHead, 1 - Math.pow(0.000001, dt));
+      eatHandAmt = Math.sin(clamp(k, 0, 1) * Math.PI);
+      state.noseUntil = t + 0.3;
+      if (!st.heartsDone && k > 0.35) {
+        st.heartsDone = true;
+        burstHearts(7);
+      }
+      var shrink = k > 0.65 ? clamp(1 - (k - 0.65) / 0.35, 0.001, 1) : 1;
+      handAcorn.scale.setScalar(shrink);
+      if (k >= 1) {
+        st.mode = "none";
+        st.holder = null;
+        handAcorn.visible = false;
+        handAcorn.scale.setScalar(1);
+        eatHandAmt = 0;
+        say(pick(LINES.acorn));
+      }
+    } else if (st.mode === "flying") {
+      st.vel.y -= 5.5 * dt;
+      handAcorn.position.addScaledVector(st.vel, dt);
+      handAcorn.rotation.x += dt * 7;
+      if (handAcorn.position.y <= 0.025) {
+        handAcorn.position.y = 0.025;
+        if (Math.abs(st.vel.y) > 0.7) sndHop();
+        st.vel.y *= -0.38;
+        st.vel.x *= 0.55;
+        st.vel.z *= 0.55;
+        if (st.vel.length() < 0.32) {
+          st.mode = "ground";
+          st.restAt = t;
+          handAcorn.rotation.x = 0.4;
+        }
+      }
+    } else if (st.mode === "ground") {
+      if ((mosuPlace === "stump" || mosuPlace === "ground") && t - st.restAt > 0.3) startFetch();
+    }
+  }
+
+  /* ----- 通常画面のボタンと高さ ----- */
+  document.getElementById("pokeBtn").addEventListener("click", function () { ensureAudio(); poke(); });
+  document.getElementById("throwBtn").addEventListener("click", function () { ensureAudio(); throwAcornDemo(); });
+  document.getElementById("waveBtn").addEventListener("click", function () { ensureAudio(); waveBack(); });
+  if (heightRange) {
+    heightRange.addEventListener("input", function () { setHeight(+heightRange.value, false); });
+    heightRange.addEventListener("change", function () { setHeight(+heightRange.value, true); });
+  }
+  setHeight(0, false);
 
   /* ---------- アニメーション ---------- */
   var lastT = performance.now() / 1000;
@@ -1288,9 +2344,24 @@
       xrCalib.frames++;
       if (xrCalib.frames >= 4) {
         camera.getWorldPosition(calibPos);
-        if (calibPos.y < 0.85) dolly.position.y = 1.35 - calibPos.y;
+        var headRefY = calibPos.y - dolly.position.y;
+        if (headRefY < 0.85) calibY = 1.35 - headRefY;
         xrCalib.done = true;
       }
+    }
+    updateXR(dt, t);
+    if (state.mode === "ar" && renderer.xr.isPresenting && xrCalib.done && !arPlaced) {
+      arPlaced = true;
+      var acp = new THREE.Vector3(), acd = new THREE.Vector3();
+      camera.getWorldPosition(acp);
+      camera.getWorldDirection(acd);
+      acd.y = 0;
+      if (acd.lengthSq() < 0.001) acd.set(0, 0, -1);
+      acd.normalize();
+      arHome.set(acp.x + acd.x * 0.9, STUMP.y, acp.z + acd.z * 0.9);
+      stumpGroup.position.set(arHome.x - STUMP.x, arHome.y - STUMP.y, arHome.z - STUMP.z);
+      if (mosuPlace === "stump") mosuRoot.position.copy(arHome);
+      state.faceYawTarget = Math.atan2(-acd.x, -acd.z);
     }
 
     // ARの置き場所探し（hit-testが有効なセッションのときだけ）
@@ -1312,7 +2383,7 @@
             reticle.visible = true;
             // 判定結果は基準空間の座標。目線補正ぶんを足してシーン座標に合わせる
             reticle.position.set(pose.transform.position.x,
-              pose.transform.position.y + dolly.position.y + 0.002,
+              pose.transform.position.y + calibY + 0.002,
               pose.transform.position.z);
           }
         } else {
@@ -1320,28 +2391,15 @@
         }
       }
     }
-    if (state.mode === "ar" && renderer.xr.isPresenting) {
-      // 置き場所へなめらかに（hit-testが無くても、目の前の床の位置へ寄る）
-      mosuRoot.position.lerp(arHome, 1 - Math.pow(0.0015, dt));
-    }
-
-    // コントローラーを近づけたら撫でる
-    if (renderer.xr.isPresenting && t - lastProxPet > 1.1) {
-      parts.head.getWorldPosition(headWorld);
-      for (var ci2 = 0; ci2 < controllers.length; ci2++) {
-        var cp = new THREE.Vector3().setFromMatrixPosition(controllers[ci2].matrixWorld);
-        if (cp.distanceTo(headWorld) < 0.14 + 0.07 * sizeFactor) {
-          lastProxPet = t;
-          pet();
-          pulse(controllers[ci2]);
-          break;
-        }
-      }
-    }
+    updateMosuPlace(dt, t);
+    updateHandAcorn(dt, t);
 
     /* もすの動き */
     var petAge = t - state.petT;
+    var pokeAge = t - state.pokeT;
+    var waveAge = t - state.waveT;
     var squash = petAge < 0.7 ? Math.sin(petAge / 0.7 * Math.PI) : 0;
+    if (pokeAge < 0.5) squash = Math.max(squash, Math.sin(pokeAge / 0.5 * Math.PI) * 0.75);
     var acornAge = t - state.acornT;
     var hopAge = t - state.hopT;
     var hop = 0;
@@ -1373,7 +2431,8 @@
     wander.position.y = hop * sizeFactor;
 
     // ときどき自分から動く／座る
-    if (!reduced && t > state.wanderAt && state.wanderDur === 0 && acornAge > 3) {
+    if (!reduced && t > state.wanderAt && state.wanderDur === 0 && acornAge > 3 &&
+        (mosuPlace === "stump" || mosuPlace === "ground")) {
       state.wanderAt = t + rand(6, 12);
       if (Math.random() < 0.3) {
         state.sitting = true;
@@ -1406,18 +2465,22 @@
       1 - squash * 0.16 - sitAmt * 0.1 + breathe,
       1 + squash * 0.08
     );
-    bodyGroup.rotation.z = Math.sin(t * 1.3) * (reduced ? 0 : 0.02) + (petAge < 0.7 ? Math.sin(petAge * 9) * 0.05 * (1 - petAge / 0.7) : 0);
+    bodyGroup.rotation.z = Math.sin(t * 1.3) * (reduced ? 0 : 0.02) + (petAge < 0.7 ? Math.sin(petAge * 9) * 0.05 * (1 - petAge / 0.7) : 0) +
+      (pokeAge < 0.6 ? Math.sin(pokeAge * 22) * 0.06 * (1 - pokeAge / 0.6) : 0);
     bodyGroup.rotation.x = sitAmt * -0.1 + (moving ? 0.09 : 0);
     if (parts.tail) parts.tail.rotation.y = Math.sin(t * (petAge < 2 ? 11 : 3.2)) * (petAge < 2 ? 0.55 : 0.22);
 
     // あたま・耳
     parts.head.rotation.z = Math.sin(t * 0.9) * (reduced ? 0 : 0.045) + squash * 0.14;
-    parts.head.rotation.x = squash * 0.18 + sitAmt * 0.08;
+    parts.head.rotation.x = squash * 0.18 + sitAmt * 0.08 - (pokeAge < 0.5 ? Math.sin(pokeAge / 0.5 * Math.PI) * 0.2 : 0);
     parts.head.position.y = parts.headBaseY - sitAmt * 0.008 + (reduced ? 0 : Math.sin(t * 2.1) * 0.0012);
     parts.ears.forEach(function (ear, i) {
       var flap = petAge < 0.8 ? Math.sin(petAge * 16 + i * 1.4) * 0.3 * (1 - petAge / 0.8) : 0;
+      if (waveAge < 1.6) flap += Math.sin(waveAge * 18 + i * 1.4) * 0.38 * (1 - waveAge / 1.6);
+      if (pokeAge < 0.7) flap -= Math.sin(pokeAge / 0.7 * Math.PI) * 0.3;
       ear.rotation.z = ear.userData.baseZ + Math.sin(t * 1.7 + i * 2.1) * (reduced ? 0 : 0.05) + flap * ear.userData.side;
-      ear.rotation.x = hop > 0.004 ? -0.35 : Math.sin(t * 1.1 + i) * 0.04;
+      ear.rotation.x = (hop > 0.004 ? -0.35 : Math.sin(t * 1.1 + i) * 0.04) +
+        (pokeAge < 0.7 ? Math.sin(pokeAge / 0.7 * Math.PI) * 0.45 : 0);
     });
 
     // 目（まばたき・うれしいとき閉じる）
@@ -1434,7 +2497,11 @@
     // 手とどんぐり
     var holdAmt = 0;
     if (state.acornHeld) {
-      if (acornAge < 0.45) {
+      if (state.carrying) {
+        acorn.position.set(0, 0.052 + Math.abs(Math.sin(t * 9)) * 0.004, 0.05);
+        acorn.rotation.x = 0.3;
+        holdAmt = 1;
+      } else if (acornAge < 0.45) {
         var k = smooth(acornAge / 0.45);
         acorn.position.set(0, lerp(0.19, 0.055, k), lerp(0.13, 0.048, k));
         acorn.rotation.x = lerp(-0.7, 0.25, k);
@@ -1451,11 +2518,17 @@
         acorn.scale.setScalar(1);
       }
     }
+    holdAmt = Math.max(holdAmt, eatHandAmt);
     parts.arms.forEach(function (arm) {
       var sway = reduced ? 0 : Math.sin(t * 1.8 + arm.userData.side) * 0.06;
       var wave = petAge < 0.9 ? Math.sin(petAge * 12) * 0.25 * (1 - petAge / 0.9) : 0;
       arm.rotation.z = lerp(arm.userData.baseZ + sway + wave * arm.userData.side, arm.userData.side * 0.55, holdAmt);
       arm.rotation.x = lerp(moving ? Math.sin(t * 14) * 0.3 * arm.userData.side : 0, -1.15, holdAmt);
+      if (waveAge < 1.6 && arm.userData.side > 0) {
+        var waveAmt = Math.sin(clamp(waveAge / 1.6, 0, 1) * Math.PI);
+        arm.rotation.z = lerp(arm.rotation.z, 2.3, waveAmt) + Math.sin(waveAge * 14) * 0.35 * waveAmt;
+        arm.rotation.x = lerp(arm.rotation.x, -0.3, waveAmt);
+      }
     });
     parts.feet.forEach(function (foot, i) {
       foot.position.z = foot.userData.baseZ + sitAmt * 0.012 + (moving ? Math.sin(t * 14 + i * Math.PI) * 0.006 : 0);
