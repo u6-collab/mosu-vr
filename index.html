@@ -98,6 +98,29 @@
     padding: 8px 16px 10px; text-align: center; backdrop-filter: blur(8px);
     box-shadow: 0 6px 22px rgba(23,60,35,.25);
   }
+  #coinRow { margin-top: 6px; }
+  #coinLabel { color: #ffd95e; font-weight: 800; font-size: 13px; }
+  #gamePanel {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    bottom: calc(168px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    display: none; max-width: min(94vw, 560px); text-align: center;
+    background: rgba(18,46,32,.78); color: #f2f8f0; border-radius: 16px;
+    padding: 10px 14px; backdrop-filter: blur(8px);
+    box-shadow: 0 6px 22px rgba(23,60,35,.3); pointer-events: auto;
+  }
+  #gamePanelText { font-size: 15px; font-weight: 700; line-height: 1.5; }
+  #gamePanelBtns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+  #gamePanelBtns button {
+    background: #fffdf4; color: #1d3a26; border-radius: 12px;
+    padding: 8px 16px; font-size: 15px; font-weight: 800;
+  }
+  #xrPanel { padding-right: 44px; }
+  #xrClose {
+    position: absolute; top: 6px; right: 6px; width: 34px; height: 34px;
+    min-height: 34px; border-radius: 999px; padding: 0;
+    background: rgba(255,255,255,.18); color: #f2f8f0;
+    font-size: 18px; font-weight: 800; line-height: 1;
+  }
   #xrDiag { font-size: 13.5px; font-weight: 700; letter-spacing: .02em; color: #cdeacb; line-height: 1.55; }
   #xrNote { font-size: 14.5px; line-height: 1.55; margin-top: 2px; }
   #xrError {
@@ -149,9 +172,11 @@
     </div>
     <div class="row" style="margin-top:6px"><label for="heightRange">たかさ</label><span id="heightLabel">そのまま</span></div>
     <input id="heightRange" type="range" min="-60" max="60" value="0" step="5" aria-label="目線の高さ">
+    <div class="row" id="coinRow"><label>コイン</label><span id="coinLabel">100 まい</span></div>
   </div>
 
   <div id="xrPanel">
+    <button id="xrClose" type="button" aria-label="診断を閉じる">×</button>
     <div id="xrDiag">診断: 確認中もす</div>
     <div id="xrNote">VR・ARの対応を確認してるもす</div>
     <div id="xrError"></div>
@@ -185,6 +210,13 @@
       </button>
     </div>
     <div class="group">
+      <button class="act" id="fishBtn" type="button">つり</button>
+      <button class="act" id="basketBtn" type="button">かごいれ</button>
+      <button class="act" id="blocksBtn" type="button">つみき</button>
+      <button class="act" id="gambleBtn" type="button">くろしろ</button>
+      <button class="act" id="reliefBtn" type="button">100コイン</button>
+    </div>
+    <div class="group">
       <button class="mode" id="vrBtn" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5v5a2.5 2.5 0 0 1-2.5 2.5h-3.2a2 2 0 0 1-1.6-.8L12 13.4l-1.7 1.8a2 2 0 0 1-1.6.8H5.5A2.5 2.5 0 0 1 3 13.5v-5z"/><circle cx="8" cy="11" r=".6" fill="#fff"/><circle cx="16" cy="11" r=".6" fill="#fff"/></svg>
         VRで入る
@@ -195,6 +227,10 @@
       </button>
       <button id="soundBtn" type="button">おと ON</button>
     </div>
+  </div>
+  <div id="gamePanel">
+    <div id="gamePanelText"></div>
+    <div id="gamePanelBtns"></div>
   </div>
 </div>
 <div id="err"></div>
@@ -373,6 +409,7 @@
       var a = rand(0, Math.PI * 2), r = 0.35 + Math.pow(Math.random(), 1.35) * 10;
       var x = Math.cos(a) * r, z = Math.sin(a) * r - 0.6;
       if (Math.hypot(x, z + 0.95) < 0.42) continue; // 切り株のまわりは空ける
+      if (Math.pow((x - 2.35) / 1.45, 2) + Math.pow((z + 2.35) / 1.05, 2) < 1) continue; // 池
       dummy.position.set(x, groundHeight(x, z), z);
       dummy.rotation.set(rand(-0.16, 0.16), rand(0, Math.PI), rand(-0.16, 0.16));
       var s = rand(0.7, 1.7) * (r > 5 ? 1.5 : 1);
@@ -393,6 +430,7 @@
       var a2 = rand(0, Math.PI * 2), r2 = 0.5 + Math.pow(Math.random(), 1.3) * 7.5;
       var x2 = Math.cos(a2) * r2, z2 = Math.sin(a2) * r2 - 0.6;
       if (Math.hypot(x2, z2 + 0.95) < 0.45) continue;
+      if (Math.pow((x2 - 2.35) / 1.45, 2) + Math.pow((z2 + 2.35) / 1.05, 2) < 1) continue; // 池
       dummy.position.set(x2, groundHeight(x2, z2) + rand(0.05, 0.1), z2);
       dummy.rotation.set(0, 0, 0);
       var s2 = rand(0.7, 1.3);
@@ -1056,6 +1094,14 @@
   /* VR・AR診断: 対応状況とエラーを画面に出す */
   var xrDiag = document.getElementById("xrDiag");
   var xrError = document.getElementById("xrError");
+  var xrPanel = document.getElementById("xrPanel");
+  try {
+    if (localStorage.getItem("mosu-vr-xrpanel-closed") === "1" && xrPanel) xrPanel.style.display = "none";
+  } catch (e) {}
+  document.getElementById("xrClose").addEventListener("click", function () {
+    if (xrPanel) xrPanel.style.display = "none";
+    try { localStorage.setItem("mosu-vr-xrpanel-closed", "1"); } catch (e) {}
+  });
   var xrState = {
     vr: "確認中", ar: "確認中",
     requesting: false,
@@ -1231,6 +1277,8 @@
     closeMenu();
     handAcornState.mode = "none";
     if (handAcorn) handAcorn.visible = false;
+    clearExtraAcorns();
+    if (typeof stopOtherGames === "function") stopOtherGames("none");
     if (mode === "ar") {
       env.visible = false;   // 草原は消して、切り株ともすだけ現実の部屋に残す
       scene.background = null;
@@ -1282,6 +1330,8 @@
     closeMenu();
     handAcornState.mode = "none";
     if (handAcorn) handAcorn.visible = false;
+    clearExtraAcorns();
+    if (typeof stopOtherGames === "function") stopOtherGames("none");
     arHome.copy(STUMP);
     stumpGroup.position.set(0, 0, 0);
     xrCalib.done = false;
@@ -1319,6 +1369,7 @@
       ensureAudio();
       var h = controllerHolder(i);
       if (menuOpen) { menuClickFrom(h); pulse(c); return; }
+      if (typeof gameSelect === "function" && gameSelect(h)) { pulse(c); return; }
       pendingSelect = { holder: h, at: clockTime + 0.22 };
     });
     c.addEventListener("squeezestart", function (e) {
@@ -1367,6 +1418,128 @@
   handAcorn.visible = false;
   scene.add(handAcorn);
   var handAcornState = { mode: "none", holder: null, vel: new THREE.Vector3(), restAt: 0, eatStart: 0, heartsDone: false };
+
+  /* 追加の投げ用どんぐり（プール）。何度でも投げられるが、同時表示は上限まで。
+     メインのどんぐり（食べる・拾いに行く）は今まで通り1個で、こちらは投げる専用。
+     clone なのでジオメトリ／マテリアルはメインと共有され、重くならない。 */
+  var EXTRA_ACORN_MAX = 24;
+  var extraAcorns = [];
+  for (var eaI = 0; eaI < EXTRA_ACORN_MAX; eaI++) {
+    var eaMesh = handAcorn.clone(true);
+    eaMesh.visible = false;
+    scene.add(eaMesh);
+    extraAcorns.push({ mesh: eaMesh, mode: "idle", holder: null,
+      vel: new THREE.Vector3(), restAt: 0, usedAt: -1e9 });
+  }
+  function acquireExtraAcorn() {
+    var i, best = null;
+    for (i = 0; i < extraAcorns.length; i++) {
+      if (extraAcorns[i].mode === "idle") { best = extraAcorns[i]; break; }
+    }
+    if (!best) {  // 空きがなければ、地面で一番古いものから再利用
+      for (i = 0; i < extraAcorns.length; i++) {
+        var a = extraAcorns[i];
+        if (a.mode === "ground" && (!best || a.usedAt < best.usedAt)) best = a;
+      }
+    }
+    if (!best) {  // それもなければ、飛んでいる一番古いものを再利用（手持ちは奪わない）
+      for (i = 0; i < extraAcorns.length; i++) {
+        var b = extraAcorns[i];
+        if (b.mode === "flying" && (!best || b.usedAt < best.usedAt)) best = b;
+      }
+    }
+    if (best) {
+      best.mode = "idle"; best.holder = null;
+      best.vel.set(0, 0, 0); best.usedAt = clockTime;
+      best.mesh.visible = false;
+      best.mesh.scale.setScalar(1);
+      best.mesh.rotation.set(0, 0, 0);
+    }
+    return best;
+  }
+  function recycleExtraAcorn(a) {
+    if (a.holder) {
+      if (a.holder.extraAcorn === a) a.holder.extraAcorn = null;
+      a.holder.hasAcorn = false;
+    }
+    a.mode = "idle"; a.holder = null;
+    a.vel.set(0, 0, 0);
+    a.mesh.visible = false;
+    a.mesh.scale.setScalar(1);
+  }
+  function clearExtraAcorns() {
+    extraAcorns.forEach(recycleExtraAcorn);
+  }
+  // 投げの初速: 弱い投げは近くに、思いっきり投げたら遠くまで飛ぶ（上限あり）
+  function throwVelocity(h, out) {
+    var speed = h.vel.length();
+    if (speed < 0.5) { out.copy(h.vel).multiplyScalar(0.4); return speed; }
+    var scale = 1.2 + Math.min(1.6, (speed - 0.5) * 0.5);
+    out.copy(h.vel).multiplyScalar(scale);
+    out.y += 0.35 + Math.min(1.1, (speed - 0.5) * 0.3);
+    if (out.length() > 8) out.setLength(8);
+    return speed;
+  }
+  function spawnExtraAcorn(h) {
+    if (h.hasAcorn || h.extraAcorn) return false;
+    var a = acquireExtraAcorn();
+    if (!a) return false;
+    a.mode = "hand"; a.holder = h; a.usedAt = clockTime;
+    h.extraAcorn = a;
+    h.hasAcorn = true;
+    a.mesh.visible = true;
+    a.mesh.scale.setScalar(1);
+    a.mesh.position.copy(h.pos).addScaledVector(h.normal, 0.04);
+    sndGrab();
+    return true;
+  }
+  function throwExtraAcorn(h) {
+    var a = h.extraAcorn;
+    if (!a || a.mode !== "hand") return;
+    h.extraAcorn = null;
+    h.hasAcorn = false;
+    a.holder = null;
+    a.mode = "flying";
+    a.usedAt = clockTime;
+    var speed = throwVelocity(h, a.vel);
+    if (speed >= 0.5) sndThrow();
+  }
+  function updateExtraAcorns(dt, t) {
+    extraAcorns.forEach(function (a) {
+      if (a.mode === "hand" && a.holder) {
+        if (!a.holder.active) {
+          var hh = a.holder;
+          hh.extraAcorn = null; hh.hasAcorn = false;
+          a.holder = null; a.mode = "flying"; a.vel.set(0, 0, 0); a.usedAt = t;
+        } else {
+          a.mesh.position.copy(a.holder.pos).addScaledVector(a.holder.normal, 0.04);
+          a.mesh.rotation.y += dt * 1.5;
+        }
+      } else if (a.mode === "flying") {
+        a.vel.y -= 5.5 * dt;
+        a.mesh.position.addScaledVector(a.vel, dt);
+        a.mesh.rotation.x += dt * 7;
+        if (a.mesh.position.y <= 0.025) {
+          a.mesh.position.y = 0.025;
+          if (Math.abs(a.vel.y) > 0.7) sndHop();
+          a.vel.y *= -0.38;
+          a.vel.x *= 0.55;
+          a.vel.z *= 0.55;
+          if (a.vel.length() < 0.32) {
+            a.mode = "ground"; a.restAt = t; a.mesh.rotation.x = 0.4;
+          }
+        }
+        if (t - a.usedAt > 12 || a.mesh.position.length() > 40) recycleExtraAcorn(a);
+      } else if (a.mode === "ground") {
+        var age = t - a.restAt;
+        if (age > 6) {
+          var shrink = clamp(1 - (age - 6) / 0.6, 0.001, 1);
+          a.mesh.scale.setScalar(shrink);
+          if (age > 6.6) recycleExtraAcorn(a);
+        }
+      }
+    });
+  }
   var heightRange = document.getElementById("heightRange");
   var heightLabel = document.getElementById("heightLabel");
   var tmpV = new THREE.Vector3(), tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
@@ -1519,8 +1692,8 @@
       g.add(finger);
     }
     var thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.0095, 0.03, 4, 10), gloveMat);
-    thumb.position.set(h.handedness === "left" ? 0.04 : -0.04, -0.006, -0.018);
-    thumb.rotation.set(0.9, 0, h.handedness === "left" ? -0.7 : 0.7);
+    thumb.position.set(h.handedness === "left" ? 0.032 : -0.032, 0.002, -0.02);
+    thumb.rotation.set(-0.35, 0, h.handedness === "left" ? 0.25 : -0.25);
     thumb.castShadow = true;
     g.add(thumb);
     h.thumbMesh = thumb;
@@ -1564,8 +1737,8 @@
     hc.rayObj.addEventListener("connected", function (e) {
       hc.handedness = e.data.handedness || hc.handedness;
       if (hc.thumbMesh) {
-        hc.thumbMesh.position.x = hc.handedness === "left" ? 0.04 : -0.04;
-        hc.thumbMesh.rotation.z = hc.handedness === "left" ? -0.7 : 0.7;
+        hc.thumbMesh.position.x = hc.handedness === "left" ? 0.032 : -0.032;
+        hc.thumbMesh.rotation.z = hc.handedness === "left" ? 0.25 : -0.25;
       }
     });
     hc.rayObj.addEventListener("disconnected", function () {
@@ -1585,6 +1758,7 @@
       ensureAudio();
       hh.pinchHeld = true;
       if (menuOpen) { menuClickFrom(hh); return; }
+      if (typeof gameSelect === "function" && (fishGame.active || gamble.active) && gameSelect(hh)) return;
       grabOrAcorn(hh);
     });
     hh.handObj.addEventListener("pinchend", function () {
@@ -1598,10 +1772,12 @@
   }
   function grabOrAcorn(h) {
     if (menuOpen) return;
+    if (typeof gameGrab === "function" && gameGrab(h)) return;
     if (holderNearMosu(h) && mosuPlace !== "trip") grabMosu(h);
     else pendingPinch = { holder: h, at: clockTime + 0.22 };
   }
   function grabMosu(h) {
+    if (h.extraAcorn) recycleExtraAcorn(h.extraAcorn);
     if (handAcornState.holder === h && handAcornState.mode === "hand") {
       handAcornState.mode = "none";
       handAcorn.visible = false;
@@ -1625,6 +1801,7 @@
     if (h.type === "controller") pulse(h.rayObj);
   }
   function releaseHolder(h) {
+    if (typeof gameRelease === "function" && gameRelease(h)) return;
     if (heldHolder === h && mosuPlace === "held") {
       heldHolder = null;
       if (h.normal.y > 0.28) {
@@ -1640,10 +1817,15 @@
       return;
     }
     if (handAcornState.holder === h && handAcornState.mode === "hand") throwOrEat(h);
+    else if (h.extraAcorn) throwExtraAcorn(h);
   }
   function spawnHandAcorn(h) {
+    if (h.hasAcorn || h.extraAcorn) return;
     if (handAcornState.mode === "hand" || handAcornState.mode === "flying" ||
-        handAcornState.mode === "eating" || handAcornState.mode === "fetching") return;
+        handAcornState.mode === "eating" || handAcornState.mode === "fetching") {
+      spawnExtraAcorn(h);   // メイン使用中でも、追加どんぐりなら何度でも持てる
+      return;
+    }
     handAcornState.mode = "hand";
     handAcornState.holder = h;
     h.hasAcorn = true;
@@ -1682,13 +1864,10 @@
     }
     handAcornState.mode = "flying";
     handAcornState.holder = null;
+    throwVelocity(h, handAcornState.vel);
     if (speed >= 0.5) {
-      handAcornState.vel.copy(h.vel).multiplyScalar(1.15);
-      handAcornState.vel.y += 0.35;
       say(pick(LINES.throwIt));
       sndThrow();
-    } else {
-      handAcornState.vel.copy(h.vel).multiplyScalar(0.4);
     }
     faceToward(handAcorn.position);
   }
@@ -1732,9 +1911,9 @@
     });
   }
   function throwAcornDemo() {
-    if (handAcornState.mode === "hand" || handAcornState.mode === "flying" ||
+    var useExtra = handAcornState.mode === "hand" || handAcornState.mode === "flying" ||
         handAcornState.mode === "eating" || handAcornState.mode === "fetching" ||
-        handAcornState.mode === "ground") return;
+        handAcornState.mode === "ground";
     if (mosuPlace === "held" || mosuPlace === "palm" || mosuPlace === "trip") return;
     var from = new THREE.Vector3(), dir = new THREE.Vector3();
     camera.getWorldPosition(from);
@@ -1742,7 +1921,11 @@
     from.addScaledVector(dir, 0.25);
     from.y -= 0.04;
     var target;
-    if (renderer.xr.isPresenting) {
+    if (typeof basketGame !== "undefined" && basketGame.active) {
+      target = basketGroup.position.clone();
+      target.x += rand(-0.16, 0.16); target.z += rand(-0.16, 0.16);
+      target.y = 0.36;
+    } else if (renderer.xr.isPresenting) {
       target = playerFront(rand(1.0, 1.5), 0);
       target.x += rand(-0.4, 0.4); target.z += rand(-0.4, 0.4);
     } else {
@@ -1750,22 +1933,32 @@
       target = new THREE.Vector3(STUMP.x + Math.cos(a) * r, 0, STUMP.z + Math.sin(a) * r);
     }
     var T = 0.85, g = 5.5;
-    handAcorn.position.copy(from);
-    handAcorn.scale.setScalar(1);
-    handAcorn.visible = true;
-    handAcornState.mode = "flying";
-    handAcornState.holder = null;
-    handAcornState.vel.set(
-      (target.x - from.x) / T,
-      (target.y - from.y) / T + 0.5 * g * T,
-      (target.z - from.z) / T
-    );
+    var vx = (target.x - from.x) / T;
+    var vy = (target.y - from.y) / T + 0.5 * g * T;
+    var vz = (target.z - from.z) / T;
+    if (useExtra) {
+      var a = acquireExtraAcorn();
+      if (!a) return;
+      a.mode = "flying"; a.holder = null; a.usedAt = clockTime;
+      a.mesh.position.copy(from);
+      a.mesh.scale.setScalar(1);
+      a.mesh.visible = true;
+      a.vel.set(vx, vy, vz);
+    } else {
+      handAcorn.position.copy(from);
+      handAcorn.scale.setScalar(1);
+      handAcorn.visible = true;
+      handAcornState.mode = "flying";
+      handAcornState.holder = null;
+      handAcornState.vel.set(vx, vy, vz);
+    }
     say(pick(LINES.throwIt));
     sndThrow();
     faceToward(target);
   }
   function doSelect(h) {
     if (!h) return;
+    if (typeof gameSelect === "function" && gameSelect(h)) return;
     raycaster.set(h.rayOrigin, h.rayDir);
     var hits = raycaster.intersectObject(bodyGroup, true);
     if (hits.length && hits[0].distance < 2.4) { pet(); pulse(h.rayObj); return; }
@@ -1797,7 +1990,7 @@
   function buildMenu() {
     menuGroup = new THREE.Group();
     var back = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.54, 0.6),
+      new THREE.PlaneGeometry(0.56, 0.82),
       new THREE.MeshBasicMaterial({ color: 0x17301f, transparent: true, opacity: 0.86, depthWrite: false })
     );
     back.position.z = -0.004;
@@ -1812,7 +2005,7 @@
       new THREE.PlaneGeometry(0.48, 0.105),
       new THREE.MeshBasicMaterial({ map: menuHeaderTex, transparent: true, depthWrite: false })
     );
-    header.position.set(0, 0.232, 0.002);
+    header.position.set(0, 0.345, 0.002);
     menuGroup.add(header);
 
     var defs = [
@@ -1824,6 +2017,11 @@
       ["よぶ", "拍手のかわり", "call"],
       ["おおきく", "もすを大きく", "sizeUp"],
       ["ちいさく", "もすを小さく", "sizeDown"],
+      ["つり", "池で釣る", "fish"],
+      ["かごいれ", "どんぐり投げ", "basket"],
+      ["つみき", "高く積む", "blocks"],
+      ["くろしろ", "2倍勝負", "gamble"],
+      ["100コイン", "こまったとき", "relief"],
       ["とじる", "メニューを閉じる", "close"]
     ];
     defs.forEach(function (def, idx) {
@@ -1846,10 +2044,10 @@
       var tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       var btn = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.152, 0.103),
+        new THREE.PlaneGeometry(0.152, 0.096),
         new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
       );
-      btn.position.set(-0.168 + (idx % 3) * 0.168, 0.118 - Math.floor(idx / 3) * 0.128, 0.004);
+      btn.position.set(-0.168 + (idx % 3) * 0.168, 0.238 - Math.floor(idx / 3) * 0.118, 0.004);
       btn.userData.action = def[2];
       menuGroup.add(btn);
       menuButtons.push(btn);
@@ -1869,7 +2067,8 @@
     var cm = Math.round(heightOffset * 100);
     x.fillStyle = "#cdeacb";
     x.font = "700 38px 'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif";
-    x.fillText("たかさ " + (cm > 0 ? "+" + cm : cm) + "cm ・ おおきさ " + Math.round(15 * sizeFactor) + "cm", 320, 116);
+    x.fillText("たかさ " + (cm > 0 ? "+" + cm : cm) + "cm ・ " + Math.round(15 * sizeFactor) + "cm ・ コイン " +
+      (typeof coins === "number" ? coins : 100) + "まい", 320, 116);
     menuHeaderTex.needsUpdate = true;
   }
   function openMenu() {
@@ -1918,6 +2117,7 @@
       else if (action === "poke") poke();
       else if (action === "acorn") giveAcorn();
       else if (action === "call") callMosu();
+      else if (typeof startGame === "function") startGame(action);
     }
   }
   function menuClickFrom(h) {
@@ -1946,7 +2146,890 @@
       b.material.color.setHex(on ? 0xffe3a8 : 0xffffff);
     });
   }
+
+  /* ---------- コインとミニゲーム（第1段階） ---------- */
+  var coins = 100;
+  try {
+    var savedCoins = parseInt(localStorage.getItem("mosu-vr-coins-v1"), 10);
+    if (!isNaN(savedCoins) && savedCoins >= 0) coins = savedCoins;
+  } catch (e) {}
+  var coinLabel = document.getElementById("coinLabel");
+  function refreshCoins() {
+    if (coinLabel) coinLabel.textContent = coins + " まい";
+    if (typeof updateMenuHeader === "function") updateMenuHeader();
+  }
+  function addCoins(n) {
+    coins = Math.max(0, coins + n);
+    try { localStorage.setItem("mosu-vr-coins-v1", String(coins)); } catch (e) {}
+    refreshCoins();
+  }
+  function sndCoin() { tone(1318, 0, 0.12, 0.05, "triangle"); tone(1760, 0.08, 0.2, 0.05, "triangle"); }
+  function sndSplash() { tone(392, 0, 0.16, 0.04, "triangle"); tone(587, 0.07, 0.18, 0.035, "triangle"); }
+  function sndBad() { tone(330, 0, 0.22, 0.045, "triangle"); tone(262, 0.16, 0.3, 0.04, "triangle"); }
+
+  // 通常画面のゲーム用パネル（状態表示とボタン）
+  var gamePanel = document.getElementById("gamePanel");
+  var gamePanelText = document.getElementById("gamePanelText");
+  var gamePanelBtns = document.getElementById("gamePanelBtns");
+  function showGamePanel(text, btns) {
+    if (!gamePanel) return;
+    gamePanel.style.display = "block";
+    gamePanelText.textContent = text;
+    gamePanelBtns.innerHTML = "";
+    (btns || []).forEach(function (b) {
+      var el = document.createElement("button");
+      el.type = "button";
+      el.textContent = b[0];
+      el.addEventListener("click", function () { ensureAudio(); b[1](); });
+      gamePanelBtns.appendChild(el);
+    });
+  }
+  function hideGamePanel() { if (gamePanel) gamePanel.style.display = "none"; }
+
+  function makeTextSign(w, h) {
+    var c = document.createElement("canvas");
+    c.width = 512; c.height = 192;
+    var tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    var mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    mesh.userData.setText = function (lines) {
+      var x = c.getContext("2d");
+      x.clearRect(0, 0, 512, 192);
+      x.fillStyle = "rgba(23,48,31,0.88)";
+      roundedRectPath(x, 8, 8, 496, 176, 36);
+      x.fill();
+      x.strokeStyle = "#cdeacb"; x.lineWidth = 5;
+      roundedRectPath(x, 8, 8, 496, 176, 36);
+      x.stroke();
+      x.fillStyle = "#f2f8f0";
+      x.textAlign = "center";
+      var fs = lines.length > 1 ? 52 : 64;
+      x.font = "800 " + fs + "px 'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif";
+      lines.forEach(function (line, i) {
+        x.fillText(line, 256, lines.length > 1 ? 82 + i * 66 : 122);
+      });
+      tex.needsUpdate = true;
+    };
+    return mesh;
+  }
+  function faceCamera(obj) {
+    camera.getWorldPosition(tmpV);
+    obj.lookAt(tmpV.x, obj.position.y, tmpV.z);
+  }
+
+  /* ----- 池 ----- */
+  var POND = { x: 2.35, z: -2.35, rx: 1.25, rz: 0.9 };
+  var pondWater = null;
+  (function buildPond() {
+    var g = new THREE.Group();
+    var rim = new THREE.Mesh(new THREE.CircleGeometry(1.12, 40), mat(0xd9c49a, 1));
+    rim.rotation.x = -Math.PI / 2;
+    rim.scale.set(POND.rx, POND.rz, 1);
+    rim.position.y = 0.008;
+    rim.receiveShadow = true;
+    g.add(rim);
+    pondWater = new THREE.Mesh(new THREE.CircleGeometry(1.02, 40),
+      new THREE.MeshStandardMaterial({ color: 0x4fb3d9, roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.88 }));
+    pondWater.rotation.x = -Math.PI / 2;
+    pondWater.scale.set(POND.rx, POND.rz, 1);
+    pondWater.position.y = 0.02;
+    pondWater.receiveShadow = true;
+    g.add(pondWater);
+    var shine = new THREE.Mesh(new THREE.CircleGeometry(0.55, 32),
+      new THREE.MeshBasicMaterial({ color: 0xbfeaff, transparent: true, opacity: 0.35, depthWrite: false }));
+    shine.rotation.x = -Math.PI / 2;
+    shine.scale.set(1.3, 0.7, 1);
+    shine.position.set(-0.25, 0.026, -0.15);
+    g.add(shine);
+    // 岸の石
+    for (var i = 0; i < 16; i++) {
+      var a = (i / 16) * Math.PI * 2 + rand(-0.12, 0.12);
+      var rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rand(0.07, 0.15), 0), mat(pick([0x9aa39c, 0x8b968e, 0xaab3a8]), 1));
+      rock.scale.y = 0.6;
+      rock.position.set(Math.cos(a) * POND.rx * 1.08, 0.035, Math.sin(a) * POND.rz * 1.1);
+      rock.rotation.set(rand(0, 3), rand(0, 3), 0);
+      rock.castShadow = true; rock.receiveShadow = true;
+      g.add(rock);
+    }
+    // あし（細い草）
+    for (var j = 0; j < 26; j++) {
+      var a2 = rand(0, Math.PI * 2);
+      var reed = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.01, rand(0.35, 0.65), 6), mat(pick([0x4f9142, 0x6fb457]), 1));
+      reed.position.set(Math.cos(a2) * POND.rx * rand(1.02, 1.14), 0.22, Math.sin(a2) * POND.rz * rand(1.04, 1.18));
+      reed.rotation.set(rand(-0.14, 0.14), 0, rand(-0.14, 0.14));
+      reed.castShadow = true;
+      g.add(reed);
+    }
+    // すいれんの葉と花
+    [[-0.55, 0.25], [0.45, -0.3], [0.1, 0.42]].forEach(function (p, idx) {
+      var leaf = new THREE.Mesh(new THREE.CircleGeometry(rand(0.13, 0.19), 20), mat(0x4f9a52, 0.9));
+      leaf.rotation.x = -Math.PI / 2;
+      leaf.position.set(p[0], 0.03, p[1]);
+      g.add(leaf);
+      if (idx === 0) {
+        var flower = ball(0.045, mat(0xffb7cd, 0.8), 1, 0.65, 1);
+        flower.position.set(p[0], 0.055, p[1]);
+        g.add(flower);
+      }
+    });
+    g.position.set(POND.x, 0, POND.z);
+    env.add(g);   // 草原の一部。AR/MRで草原が消えると池も消える
+  })();
+
+  /* ----- 釣り ----- */
+  var FISH_TYPES = [
+    { name: "ちいさい さかな", coins: 15, color: 0x9fd4ff, scale: 0.75, w: 0.55 },
+    { name: "あおい さかな", coins: 30, color: 0x3e7dc8, scale: 1.0, w: 0.35 },
+    { name: "きんの さかな", coins: 80, color: 0xf2c14e, scale: 1.25, w: 0.10 }
+  ];
+  var fishGame = { active: false, phase: "idle", castAt: 0, biteAt: 0, biteUntil: 0,
+    holder: null, fish: null, from: new THREE.Vector3(), to: new THREE.Vector3() };
+  var rodGroup = new THREE.Group();
+  var rodTip = new THREE.Object3D();
+  (function buildRod() {
+    var handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.3, 10), mat(0x8a6544, 0.9));
+    handle.rotation.x = Math.PI / 2.6;
+    handle.position.set(0, 0.05, -0.08);
+    rodGroup.add(handle);
+    var rod = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.011, 1.25, 8), mat(0x6b4a2c, 0.85));
+    rod.rotation.x = Math.PI / 2.9;
+    rod.position.set(0, 0.34, -0.48);
+    rod.castShadow = true;
+    rodGroup.add(rod);
+    rodTip.position.set(0, 0.68, -0.98);
+    rodGroup.add(rodTip);
+    rodGroup.visible = false;
+    scene.add(rodGroup);
+  })();
+  var bobber = new THREE.Group();
+  (function () {
+    var top = ball(0.028, mat(0xe05555, 0.6), 1, 0.8, 1);
+    top.position.y = 0.012;
+    var bot = ball(0.028, mat(0xffffff, 0.6), 1, 0.8, 1);
+    bot.position.y = -0.014;
+    bobber.add(top); bobber.add(bot);
+    bobber.visible = false;
+    scene.add(bobber);
+  })();
+  var fishLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+  var fishLine = new THREE.Line(fishLineGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 }));
+  fishLine.visible = false;
+  scene.add(fishLine);
+  var splashRing = new THREE.Mesh(new THREE.RingGeometry(0.05, 0.075, 28),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+  splashRing.rotation.x = -Math.PI / 2;
+  splashRing.visible = false;
+  scene.add(splashRing);
+  var splashAt = -9;
+  function splash(p) {
+    splashRing.position.set(p.x, 0.035, p.z);
+    splashRing.visible = true;
+    splashAt = clockTime;
+    sndSplash();
+  }
+  var fishMesh = new THREE.Group();
+  var fishBodyMat = mat(0x9fd4ff, 0.55);
+  (function buildFish() {
+    var body = ball(0.09, fishBodyMat, 1.7, 0.85, 0.55);
+    fishMesh.add(body);
+    var tail = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.11, 4), fishBodyMat);
+    tail.scale.z = 0.25;
+    tail.rotation.z = Math.PI / 2;
+    tail.position.x = -0.19;
+    fishMesh.add(tail);
+    [-1, 1].forEach(function (s) {
+      var eye = ball(0.013, mat(0x222222, 0.5), 1, 1, 1);
+      eye.position.set(0.1, 0.025, 0.042 * s);
+      eye.castShadow = false;
+      fishMesh.add(eye);
+    });
+    fishMesh.visible = false;
+    scene.add(fishMesh);
+  })();
+
+  function startFishing() {
+    if (state.mode === "ar") { say(["いけは くさはらに", "あるもす"]); return; }
+    stopOtherGames("fish");
+    fishGame.active = true;
+    fishGame.phase = "casting";
+    fishGame.castAt = clockTime;
+    fishGame.holder = null;
+    holders.forEach(function (h) {
+      if (h.active && (!fishGame.holder || h.handedness === "right")) fishGame.holder = h;
+    });
+    var a = rand(0, Math.PI * 2), r = Math.sqrt(Math.random()) * 0.55;
+    fishGame.to.set(POND.x + Math.cos(a) * POND.rx * r, 0.03, POND.z + Math.sin(a) * POND.rz * r);
+    if (state.mode === "normal") {
+      orbit.target.set(1.15, 0.45, -1.95);
+      orbit.dist = 2.3;
+      orbit.yaw = 0.15;
+      orbit.pitch = 0.32;
+    }
+    rodGroup.visible = true;
+    bobber.visible = true;
+    fishLine.visible = true;
+    fishMesh.visible = false;
+    say(["つり するもす。", "うきが しずんだら", "ひいてほしいもす"]);
+    sndThrow();
+    showGamePanel("つり: うきが しずんだら「ひく」を おしてね", [["ひく", pullFishing], ["やめる", endFishing]]);
+  }
+  function endFishing() {
+    if (state.mode === "normal" && fishGame.active) {
+      orbit.target.set(0, 0.93, -0.95);
+      orbit.dist = 0.68;
+      orbit.yaw = 0.3;
+      orbit.pitch = 0.27;
+    }
+    fishGame.active = false;
+    fishGame.phase = "idle";
+    rodGroup.visible = false;
+    bobber.visible = false;
+    fishLine.visible = false;
+    fishMesh.visible = false;
+    hideGamePanel();
+  }
+  function pullFishing() {
+    if (!fishGame.active) return;
+    if (fishGame.phase === "bite") {
+      var roll = Math.random(), acc = 0, type = FISH_TYPES[0];
+      for (var i = 0; i < FISH_TYPES.length; i++) {
+        acc += FISH_TYPES[i].w;
+        if (roll <= acc) { type = FISH_TYPES[i]; break; }
+      }
+      fishGame.fish = type;
+      fishGame.phase = "caught";
+      fishGame.castAt = clockTime;
+      fishGame.from.copy(bobber.position);
+      fishBodyMat.color.setHex(type.color);
+      fishMesh.scale.setScalar(type.scale);
+      fishMesh.visible = true;
+      splash(bobber.position);
+      say(["つれたもす！", type.name + "もす"]);
+      state.hopT = clockTime;
+      state.noseUntil = clockTime + 2;
+      burstHearts(8);
+      sndCoin();
+    } else if (fishGame.phase === "waiting" || fishGame.phase === "casting") {
+      say(["はやかったもす。", "にげちゃったもす"]);
+      sndBad();
+      splash(bobber.position);
+      endFishing();
+    }
+  }
+  function updateFishing(dt, t) {
+    if (!fishGame.active) return;
+    // 竿の位置: VRは手、通常画面はカメラ右下
+    if (fishGame.holder && fishGame.holder.active) {
+      rodGroup.position.copy(fishGame.holder.pos);
+      if (fishGame.phase === "bite" && fishGame.holder.vel.y > 1.6) { pullFishing(); return; }
+    } else {
+      camera.getWorldPosition(tmpV);
+      camera.getWorldDirection(tmpA);
+      tmpB.crossVectors(tmpA, tmpC.set(0, 1, 0)).normalize();
+      rodGroup.position.copy(tmpV).addScaledVector(tmpA, 0.32).addScaledVector(tmpB, 0.16);
+      rodGroup.position.y -= 0.22;
+    }
+    rodGroup.lookAt(POND.x, rodGroup.position.y, POND.z);
+    var tip = new THREE.Vector3();
+    rodTip.getWorldPosition(tip);
+    if (fishGame.phase === "casting") {
+      var k = clamp((t - fishGame.castAt) / 0.85, 0, 1);
+      bobber.position.lerpVectors(tip, fishGame.to, k);
+      bobber.position.y += Math.sin(k * Math.PI) * 0.55;
+      if (k >= 1) {
+        fishGame.phase = "waiting";
+        fishGame.biteAt = t + rand(2.5, 6);
+        splash(fishGame.to);
+        say(["まってるもす…"]);
+      }
+    } else if (fishGame.phase === "waiting") {
+      bobber.position.copy(fishGame.to);
+      bobber.position.y = 0.035 + Math.sin(t * 2.2) * 0.008;
+      // ときどき ぴくっとする（まだ引いちゃだめ）
+      if (Math.sin(t * 0.9) > 0.985) bobber.position.y -= 0.012;
+      if (t >= fishGame.biteAt) {
+        fishGame.phase = "bite";
+        fishGame.biteUntil = t + 0.95;
+        splash(fishGame.to);
+        tone(1568, 0, 0.12, 0.06, "square");
+        tone(1568, 0.16, 0.12, 0.06, "square");
+        say(["いまだもす！", "ひいてほしいもす！"]);
+        state.hopT = t;
+        state.noseUntil = t + 1.2;
+        faceToward(fishGame.to);
+      }
+    } else if (fishGame.phase === "bite") {
+      bobber.position.copy(fishGame.to);
+      bobber.position.y = 0.005 + Math.abs(Math.sin(t * 18)) * 0.012;
+      if (t > fishGame.biteUntil) {
+        say(["おそかったもす。", "にげちゃったもす"]);
+        sndBad();
+        endFishing();
+        return;
+      }
+    } else if (fishGame.phase === "caught") {
+      var k2 = clamp((t - fishGame.castAt) / 0.9, 0, 1);
+      camera.getWorldPosition(tmpV);
+      tmpA.copy(tmpV); tmpA.y -= 0.25;
+      fishMesh.position.lerpVectors(fishGame.from, tmpA, k2);
+      fishMesh.position.y += Math.sin(k2 * Math.PI) * 0.7;
+      fishMesh.rotation.y = t * 9;
+      fishMesh.rotation.z = Math.sin(t * 14) * 0.5;
+      bobber.position.copy(fishMesh.position);
+      if (k2 >= 1) {
+        addCoins(fishGame.fish.coins);
+        say([fishGame.fish.name + "で", fishGame.fish.coins + "コインもす！",
+             "いま " + coins + "まいもす"]);
+        showGamePanel(fishGame.fish.name + " +" + fishGame.fish.coins + "コイン（いま " + coins + "まい）",
+          [["もういちど つる", startFishing], ["おわる", endFishing]]);
+        fishGame.phase = "done";
+        rodGroup.visible = false;
+        fishLine.visible = false;
+        bobber.visible = false;
+      }
+    }
+    var pts = fishLineGeo.attributes.position;
+    pts.setXYZ(0, tip.x, tip.y, tip.z);
+    pts.setXYZ(1, bobber.position.x, bobber.position.y, bobber.position.z);
+    pts.needsUpdate = true;
+  }
+
+  /* ----- どんぐり かごいれ ----- */
+  var basketGame = { active: false, endsAt: 0, count: 0, hideAt: 0, signSec: -1 };
+  var basketGroup = new THREE.Group();
+  var basketSign = makeTextSign(0.62, 0.23);
+  (function buildBasket() {
+    var wall = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.21, 0.36, 18, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0xc99a63, roughness: 0.95, side: THREE.DoubleSide }));
+    wall.position.y = 0.18;
+    wall.castShadow = true;
+    basketGroup.add(wall);
+    [0.08, 0.2, 0.32].forEach(function (y) {
+      var band = new THREE.Mesh(new THREE.TorusGeometry(0.215 + y * 0.22, 0.014, 8, 28), mat(0x8a6544, 1));
+      band.rotation.x = Math.PI / 2;
+      band.position.y = y;
+      basketGroup.add(band);
+    });
+    var rim = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.02, 10, 32), mat(0xa67c52, 0.95));
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.36;
+    basketGroup.add(rim);
+    var bottom = new THREE.Mesh(new THREE.CircleGeometry(0.21, 24), mat(0xa67c52, 1));
+    bottom.rotation.x = -Math.PI / 2;
+    bottom.position.y = 0.012;
+    basketGroup.add(bottom);
+    basketSign.position.y = 0.68;
+    basketGroup.add(basketSign);
+    basketGroup.visible = false;
+    scene.add(basketGroup);
+  })();
+  function startBasket() {
+    stopOtherGames("basket");
+    if (renderer.xr.isPresenting) {
+      var p = playerFront(1.7, 0);
+      basketGroup.position.set(p.x, 0, p.z);
+    } else {
+      basketGroup.position.set(0.62, 0, -1.85);
+    }
+    basketGroup.visible = true;
+    basketGame.active = true;
+    basketGame.count = 0;
+    basketGame.endsAt = clockTime + 30;
+    basketGame.signSec = -1;
+    say(["かごいれ もす！", "30びょうで", "いくつ 入るもす？"]);
+    sndMenu();
+    showGamePanel("かごいれ: どんぐりを なげて かごに入れてね（30びょう）",
+      [["なげる", function () { throwAcornDemo(); }], ["やめる", function () { finishBasket(true); }]]);
+  }
+  function finishBasket(cancelled) {
+    if (!basketGame.active) return;
+    basketGame.active = false;
+    basketGame.hideAt = clockTime + 4;
+    var reward = basketGame.count * 10;
+    if (reward > 0) addCoins(reward);
+    basketSign.userData.setText(["おわりもす", basketGame.count + "こ・" + reward + "コイン"]);
+    say(cancelled ? ["やめたもす"] :
+      [basketGame.count + "こ 入ったもす！", reward + "コインもす",
+       "いま " + coins + "まいもす"]);
+    if (basketGame.count > 0) { burstHearts(9); state.hopT = clockTime; sndCoin(); }
+    showGamePanel("かごいれ おわり: " + basketGame.count + "こ・" + reward + "コイン（いま " + coins + "まい）",
+      [["もういちど", startBasket], ["おわる", function () { basketGroup.visible = false; hideGamePanel(); }]]);
+  }
+  function checkBasketScore(mesh, vel, countedObj) {
+    if (!basketGame.active || countedObj.basketCounted) return;
+    var rimY = basketGroup.position.y + 0.36;
+    var dx = mesh.position.x - basketGroup.position.x;
+    var dz = mesh.position.z - basketGroup.position.z;
+    if (vel.y < 0 && mesh.position.y < rimY + 0.06 && mesh.position.y > rimY - 0.22 &&
+        dx * dx + dz * dz < 0.24 * 0.24) {
+      countedObj.basketCounted = true;
+      basketGame.count++;
+      tone(1046, 0, 0.12, 0.05, "triangle");
+      tone(1568, 0.07, 0.18, 0.05, "triangle");
+      say([basketGame.count + "こ目もす！"]);
+      state.hopT = clockTime;
+      if (countedObj.mesh) recycleExtraAcorn(countedObj);
+      else { handAcornState.mode = "none"; handAcorn.visible = false; }
+    }
+  }
+  function updateBasket(dt, t) {
+    if (basketGroup.visible) faceCamera(basketSign);
+    if (!basketGame.active) {
+      if (basketGroup.visible && basketGame.hideAt && t > basketGame.hideAt) basketGroup.visible = false;
+      return;
+    }
+    var left = Math.max(0, Math.ceil(basketGame.endsAt - t));
+    if (left !== basketGame.signSec) {
+      basketGame.signSec = left;
+      basketSign.userData.setText(["のこり " + left + "びょう", basketGame.count + "こ 入ったもす"]);
+    }
+    extraAcorns.forEach(function (a) {
+      if (a.mode === "flying") checkBasketScore(a.mesh, a.vel, a);
+      if (a.mode === "hand" || a.mode === "idle") a.basketCounted = false;
+    });
+    if (handAcornState.mode === "flying") checkBasketScore(handAcorn, handAcornState.vel, handAcornState);
+    if (handAcornState.mode === "hand" || handAcornState.mode === "none") handAcornState.basketCounted = false;
+    if (t >= basketGame.endsAt) finishBasket(false);
+  }
+
+  /* ----- 積み木 ----- */
+  var BLOCK_COLORS = [0xe0784f, 0xf2c14e, 0x6db35a, 0x5da9d6, 0xffb7cd, 0xc9b8ff];
+  var blockGame = { active: false, tower: [], center: new THREE.Vector3(), topY: 0,
+    held: null, collapsing: false, collapseAt: 0, awarded: false };
+  var blockPlatform = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.06, 0.78), mat(0xa67c52, 0.95));
+  blockPlatform.castShadow = true;
+  blockPlatform.receiveShadow = true;
+  blockPlatform.visible = false;
+  scene.add(blockPlatform);
+  var blocks = [];
+  for (var blI = 0; blI < 12; blI++) {
+    var blW = blI % 3 === 2 ? 0.23 : 0.16;
+    var blMesh = new THREE.Mesh(new THREE.BoxGeometry(blW, 0.085, 0.16),
+      mat(BLOCK_COLORS[blI % BLOCK_COLORS.length], 0.8));
+    blMesh.castShadow = true;
+    blMesh.receiveShadow = true;
+    blMesh.visible = false;
+    scene.add(blMesh);
+    blocks.push({ mesh: blMesh, mode: "idle", holder: null, vel: new THREE.Vector3(),
+      rotVel: new THREE.Vector3(), w: blW });
+  }
+  var blockSign = makeTextSign(0.58, 0.22);
+  blockSign.visible = false;
+  scene.add(blockSign);
+  function layoutBlocks() {
+    blocks.forEach(function (b, i) {
+      var a = (i / blocks.length) * Math.PI * 1.5 - Math.PI * 0.75;
+      b.mesh.position.set(blockGame.center.x + Math.sin(a) * 0.52, 0.045,
+        blockGame.center.z + Math.cos(a) * 0.52);
+      b.mesh.rotation.set(0, a, 0);
+      b.mode = "idle";
+      b.holder = null;
+      b.vel.set(0, 0, 0);
+      b.mesh.visible = true;
+    });
+  }
+  function startBlocks() {
+    stopOtherGames("blocks");
+    if (renderer.xr.isPresenting) {
+      var p = playerFront(1.05, 0);
+      blockGame.center.set(p.x, 0, p.z);
+    } else {
+      blockGame.center.set(-0.85, 0, -1.72);
+    }
+    blockPlatform.position.set(blockGame.center.x, 0.03, blockGame.center.z);
+    blockPlatform.visible = true;
+    blockGame.active = true;
+    blockGame.tower = [];
+    blockGame.topY = 0.06;
+    blockGame.held = null;
+    blockGame.collapsing = false;
+    blockGame.awarded = false;
+    layoutBlocks();
+    blockSign.position.set(blockGame.center.x, 0.95, blockGame.center.z);
+    blockSign.visible = true;
+    blockSign.userData.setText(["つみき もす", "たかく つんでほしいもす"]);
+    say(["つみき もす！", "にぎって つんで、", "くずれたら おわりもす"]);
+    sndMenu();
+    showGamePanel("つみき: 「つむ」を おすと 1こ つめるよ。くずれたら おわり",
+      [["つむ", autoStackBlock], ["おわる", function () { finishBlocks(false); }]]);
+  }
+  function blockReward() { return blockGame.tower.length * 8; }
+  function finishBlocks(collapsed) {
+    if (!blockGame.active || blockGame.awarded) return;
+    blockGame.awarded = true;
+    var reward = blockReward();
+    if (reward > 0) addCoins(reward);
+    say(collapsed ? ["くずれちゃったもす", blockGame.tower.length + "こで " + reward + "コインもす"] :
+      [blockGame.tower.length + "こ つめたもす！", reward + "コインもす",
+       "いま " + coins + "まいもす"]);
+    if (reward > 0) { burstHearts(7); sndCoin(); }
+    blockSign.userData.setText(["おわりもす", blockGame.tower.length + "こ・" + reward + "コイン"]);
+    showGamePanel("つみき おわり: " + blockGame.tower.length + "こ・" + reward + "コイン（いま " + coins + "まい）",
+      [["もういちど", startBlocks], ["おわる", endBlocks]]);
+    blockGame.active = false;
+  }
+  function endBlocks() {
+    blockGame.active = false;
+    blockPlatform.visible = false;
+    blockSign.visible = false;
+    blocks.forEach(function (b) { b.mesh.visible = false; b.mode = "idle"; b.holder = null; });
+    hideGamePanel();
+  }
+  function collapseTower() {
+    blockGame.collapsing = true;
+    blockGame.collapseAt = clockTime;
+    blockGame.tower.forEach(function (b, i) {
+      b.mode = "falling";
+      b.vel.set(rand(-0.5, 0.5), rand(0.1, 0.5), rand(-0.5, 0.5));
+      b.rotVel.set(rand(-4, 4), rand(-3, 3), rand(-4, 4));
+    });
+    sndBad();
+    say(["あーっ、くずれるもす！"]);
+  }
+  function placeBlock(b, offX, offZ) {
+    var lean = Math.hypot(offX, offZ);
+    b.mesh.position.set(blockGame.center.x + offX, blockGame.topY + 0.043, blockGame.center.z + offZ);
+    b.mesh.rotation.set(0, rand(-0.08, 0.08), 0);
+    b.mode = "tower";
+    blockGame.tower.push(b);
+    blockGame.topY += 0.085;
+    tone(784, 0, 0.12, 0.045, "triangle");
+    blockSign.userData.setText([blockGame.tower.length + "こ つめたもす",
+      "いま " + blockReward() + "コインぶんもす"]);
+    blockSign.position.y = Math.max(0.95, blockGame.topY + 0.45);
+    if (lean > 0.115 || (blockGame.tower.length > 6 && lean > 0.09)) {
+      collapseTower();
+      return;
+    }
+    say([blockGame.tower.length + "こ目もす！"]);
+    if (blockGame.tower.length >= blocks.length) finishBlocks(false);
+  }
+  function autoStackBlock() {
+    if (!blockGame.active || blockGame.collapsing) return;
+    for (var i = 0; i < blocks.length; i++) {
+      if (blocks[i].mode === "idle") {
+        placeBlock(blocks[i], rand(-0.085, 0.085), rand(-0.085, 0.085));
+        return;
+      }
+    }
+  }
+  function updateBlocks(dt, t) {
+    if (blockSign.visible) faceCamera(blockSign);
+    blocks.forEach(function (b) {
+      if (b.mode === "held" && b.holder) {
+        if (!b.holder.active) { releaseBlock(b.holder); return; }
+        b.mesh.position.copy(b.holder.pos).addScaledVector(b.holder.normal, 0.05);
+        b.mesh.rotation.y += dt * 0.6;
+      } else if (b.mode === "falling") {
+        b.vel.y -= 5.5 * dt;
+        b.mesh.position.addScaledVector(b.vel, dt);
+        b.mesh.rotation.x += b.rotVel.x * dt;
+        b.mesh.rotation.z += b.rotVel.z * dt;
+        if (b.mesh.position.y <= 0.045) {
+          b.mesh.position.y = 0.045;
+          b.mode = "idle";
+          b.mesh.rotation.x = Math.round(b.mesh.rotation.x / (Math.PI / 2)) * (Math.PI / 2);
+          b.mesh.rotation.z = 0;
+          if (Math.abs(b.vel.y) > 0.8) sndHop();
+        }
+      }
+    });
+    if (blockGame.collapsing && t - blockGame.collapseAt > 1.1) {
+      blockGame.collapsing = false;
+      finishBlocks(true);
+    }
+  }
+  function grabBlock(h) {
+    if (!blockGame.active || blockGame.collapsing || blockGame.held) return false;
+    var best = null, bestD = 0.34;
+    blocks.forEach(function (b) {
+      if (b.mode !== "idle") return;
+      var d = b.mesh.position.distanceTo(h.pos);
+      if (d < bestD) { bestD = d; best = b; }
+    });
+    if (!best) return false;
+    best.mode = "held";
+    best.holder = h;
+    blockGame.held = best;
+    h.hasAcorn = true;   // 持っている間は なでる判定と競合させない
+    sndGrab();
+    return true;
+  }
+  function releaseBlock(h) {
+    var b = blockGame.held;
+    if (!b || b.holder !== h) return false;
+    blockGame.held = null;
+    b.holder = null;
+    h.hasAcorn = false;
+    var dx = b.mesh.position.x - blockGame.center.x;
+    var dz = b.mesh.position.z - blockGame.center.z;
+    if (Math.hypot(dx, dz) < 0.3 && b.mesh.position.y > blockGame.topY - 0.05) {
+      placeBlock(b, clamp(dx, -0.16, 0.16), clamp(dz, -0.16, 0.16));
+    } else {
+      b.mode = "falling";
+      b.vel.copy(h.vel).multiplyScalar(0.5);
+      b.rotVel.set(rand(-2, 2), 0, rand(-2, 2));
+    }
+    return true;
+  }
+
+  /* ----- 黒白ギャンブル ----- */
+  var gamble = { active: false, stage: "idle", bet: 0, pot: 0, streak: 0 };
+  var gambleGroup = new THREE.Group();
+  gambleGroup.visible = false;
+  scene.add(gambleGroup);
+  var gambleSign = makeTextSign(0.78, 0.29);
+  gambleSign.position.y = 0.34;
+  gambleGroup.add(gambleSign);
+  var gambleCards = [];
+  function makeCard(label, sub, action, dark) {
+    var c = document.createElement("canvas");
+    c.width = 280; c.height = 190;
+    var x = c.getContext("2d");
+    x.fillStyle = dark ? "#2b2b33" : "#fffdf4";
+    roundedRectPath(x, 5, 5, 270, 180, 34);
+    x.fill();
+    x.strokeStyle = "#8a6544"; x.lineWidth = 7;
+    roundedRectPath(x, 5, 5, 270, 180, 34);
+    x.stroke();
+    x.fillStyle = dark ? "#ffffff" : "#1d3a26";
+    x.textAlign = "center";
+    x.font = "800 56px 'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif";
+    x.fillText(label, 140, 92);
+    x.fillStyle = dark ? "#d8d8e0" : "#5a7a5f";
+    x.font = "700 34px 'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif";
+    x.fillText(sub, 140, 146);
+    var tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    var mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.163),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    mesh.userData.action = action;
+    return mesh;
+  }
+  function layoutGamble(cards) {
+    gambleCards.forEach(function (m) { gambleGroup.remove(m); });
+    gambleCards = cards;
+    cards.forEach(function (m, i) {
+      m.position.set((i - (cards.length - 1) / 2) * 0.28, -0.02, 0);
+      gambleGroup.add(m);
+    });
+    if (renderer.xr.isPresenting) {
+      var p = playerFront(1.05, 0);
+      camera.getWorldPosition(tmpV);
+      gambleGroup.position.set(p.x, clamp(tmpV.y - 0.12, 0.75, 1.7), p.z);
+    } else {
+      gambleGroup.position.set(0, 1.22, -1.72);
+    }
+    camera.getWorldPosition(tmpV);
+    gambleGroup.lookAt(tmpV.x, gambleGroup.position.y, tmpV.z);
+    gambleGroup.visible = true;
+  }
+  function startGamble() {
+    stopOtherGames("gamble");
+    gamble.active = true;
+    gamble.stage = "bet";
+    gamble.bet = 0; gamble.pot = 0; gamble.streak = 0;
+    gambleSign.userData.setText(["くろしろ もす", "いま " + coins + "まいもす"]);
+    layoutGamble([
+      makeCard("10", "コイン", "bet10", false),
+      makeCard("50", "コイン", "bet50", false),
+      makeCard("100", "コイン", "bet100", false),
+      makeCard("やめる", "もどる", "quit", false)
+    ]);
+    say(["くろか しろか、", "当てたら 2ばいもす。", "はずれたら ぜんぶ なしもす"]);
+    sndMenu();
+    showGamePanel("くろしろ: かけるコインを えらんでね（いま " + coins + "まい）",
+      [["10", function () { gambleAction("bet10"); }],
+       ["50", function () { gambleAction("bet50"); }],
+       ["100", function () { gambleAction("bet100"); }],
+       ["やめる", function () { gambleAction("quit"); }]]);
+  }
+  function gambleChoiceCards() {
+    gambleSign.userData.setText([
+      gamble.streak > 0 ? gamble.streak + "かい 当てたもす" : "くろ？ しろ？",
+      "いま " + gamble.pot + "コインぶんもす"]);
+    layoutGamble([
+      makeCard("くろ", "黒", "black", true),
+      makeCard("しろ", "白", "white", false),
+      makeCard("やめる", gamble.pot + "コイン確定", "cash", false)
+    ]);
+    showGamePanel("くろか しろか えらんでね（いま " + gamble.pot + "コインぶん）",
+      [["くろ", function () { gambleAction("black"); }],
+       ["しろ", function () { gambleAction("white"); }],
+       ["やめる（" + gamble.pot + "確定）", function () { gambleAction("cash"); }]]);
+  }
+  function endGamble() {
+    gamble.active = false;
+    gamble.stage = "idle";
+    gambleGroup.visible = false;
+    hideGamePanel();
+  }
+  function gambleAction(action) {
+    if (!gamble.active) return;
+    sndMenu();
+    if (action.indexOf("bet") === 0) {
+      var bet = parseInt(action.slice(3), 10);
+      if (coins < bet) {
+        say(["コインが たりないもす", "いま " + coins + "まいもす"]);
+        sndBad();
+        return;
+      }
+      gamble.bet = bet;
+      gamble.pot = bet;
+      gamble.streak = 0;
+      addCoins(-bet);
+      gamble.stage = "choice";
+      say([bet + "コイン かけるもす。", "くろか しろかもす？"]);
+      gambleChoiceCards();
+    } else if (action === "black" || action === "white") {
+      var answer = Math.random() < 0.5 ? "black" : "white";
+      var answerName = answer === "black" ? "くろ" : "しろ";
+      if (action === answer) {
+        gamble.streak++;
+        gamble.pot *= 2;
+        say([answerName + "だったもす！", "当たりもす！" + gamble.pot + "コインぶんもす",
+             "つぎも いくもす？"]);
+        state.hopT = clockTime;
+        burstHearts(6);
+        sndCoin();
+        gambleSign.userData.setText([answerName + "で 当たりもす！",
+          gamble.pot + "コインぶんもす"]);
+        layoutGamble([
+          makeCard("つづける", "あてたら " + (gamble.pot * 2), "continue", false),
+          makeCard("やめる", gamble.pot + "コイン確定", "cash", false)
+        ]);
+        showGamePanel("当たり！ " + gamble.pot + "コインぶん。つづける？",
+          [["つづける", function () { gambleAction("continue"); }],
+           ["やめる（" + gamble.pot + "確定）", function () { gambleAction("cash"); }]]);
+      } else {
+        say([answerName + "だったもす…", "はずれもす。ぜんぶ なしもす"]);
+        sndBad();
+        gambleSign.userData.setText([answerName + "だったもす", "はずれもす…"]);
+        layoutGamble([makeCard("おわる", "またね", "quit", false)]);
+        showGamePanel("はずれ… ぜんぶ なしだよ",
+          [["もういちど", startGamble], ["おわる", endGamble]]);
+        gamble.stage = "done";
+      }
+    } else if (action === "continue") {
+      say(["つぎも いくもす？", "はずれたら ぜんぶ なしもす"]);
+      gambleChoiceCards();
+    } else if (action === "cash") {
+      addCoins(gamble.pot);
+      say([gamble.pot + "コイン ゲットもす！", "いま " + coins + "まいもす"]);
+      sndCoin();
+      burstHearts(8);
+      endGamble();
+    } else if (action === "quit") {
+      if (gamble.stage === "choice" && gamble.streak === 0 && gamble.bet > 0) {
+        addCoins(gamble.bet);
+        say(["かけたぶんは", "もどすもす"]);
+      } else {
+        say(["また あそぼうもす"]);
+      }
+      endGamble();
+    }
+  }
+  function updateGambleHover() {
+    if (!gamble.active || !gambleGroup.visible) return;
+    var best = null, bestD = 3;
+    holders.forEach(function (h) {
+      if (!h.active) return;
+      raycaster.set(h.rayOrigin, h.rayDir);
+      var hits = raycaster.intersectObjects(gambleCards, false);
+      if (hits.length && hits[0].distance < bestD) { best = hits[0].object; bestD = hits[0].distance; }
+    });
+    gambleCards.forEach(function (m) {
+      var on = m === best;
+      m.scale.setScalar(on ? 1.1 : 1);
+      m.material.color.setHex(on ? 0xffe3a8 : 0xffffff);
+    });
+  }
+
+  /* ----- 救済100コイン ----- */
+  function reliefCoins() {
+    if (coins < 100) {
+      addCoins(100);
+      say(["こまったときの", "100コインもす！", "いま " + coins + "まいもす"]);
+      burstHearts(8);
+      sndCoin();
+    } else {
+      say(["100まい いじょう", "あるときは もらえないもす", "いま " + coins + "まいもす"]);
+      sndBad();
+    }
+  }
+
+  /* ----- ゲーム共通の入口 ----- */
+  function stopOtherGames(except) {
+    if (except !== "fish" && fishGame.active) endFishing();
+    if (except !== "basket" && basketGame.active) finishBasket(true);
+    if (except !== "blocks" && (blockGame.active || blockPlatform.visible)) endBlocks();
+    if (except !== "gamble" && gamble.active) {
+      if (gamble.stage === "choice" && gamble.streak === 0 && gamble.bet > 0) addCoins(gamble.bet);
+      endGamble();
+    }
+  }
+  function startGame(action) {
+    ensureAudio();
+    if (action === "fish") startFishing();
+    else if (action === "basket") startBasket();
+    else if (action === "blocks") {
+      if (blockGame.active) finishBlocks(false);
+      else startBlocks();
+    }
+    else if (action === "gamble") startGamble();
+    else if (action === "relief") reliefCoins();
+  }
+  // トリガー／ピンチで決める操作（釣りを引く・ギャンブルの札）
+  function gameSelect(h) {
+    if (fishGame.active && (fishGame.phase === "bite" || fishGame.phase === "waiting")) {
+      pullFishing();
+      return true;
+    }
+    if (gamble.active && gambleGroup.visible) {
+      raycaster.set(h.rayOrigin, h.rayDir);
+      var hits = raycaster.intersectObjects(gambleCards, false);
+      if (hits.length) {
+        gambleAction(hits[0].object.userData.action);
+        if (h.type === "controller") pulse(h.rayObj);
+        return true;
+      }
+    }
+    return false;
+  }
+  // にぎる操作（釣りを引く・積み木をつかむ）
+  function gameGrab(h) {
+    if (fishGame.active && (fishGame.phase === "bite" || fishGame.phase === "waiting")) {
+      pullFishing();
+      return true;
+    }
+    if (grabBlock(h)) return true;
+    return false;
+  }
+  function gameRelease(h) {
+    return releaseBlock(h);
+  }
+  function updateGames(dt, t) {
+    if (pondWater) pondWater.material.opacity = 0.84 + Math.sin(t * 1.4) * 0.05;
+    if (splashRing.visible) {
+      var age = t - splashAt;
+      if (age > 0.9) splashRing.visible = false;
+      else {
+        var s = 1 + age * 5;
+        splashRing.scale.set(s, s, 1);
+        splashRing.material.opacity = 0.75 * (1 - age / 0.9);
+      }
+    }
+    updateFishing(dt, t);
+    updateBasket(dt, t);
+    updateBlocks(dt, t);
+    updateGambleHover();
+  }
+  refreshCoins();
+
+
   buildMenu();
+  refreshCoins();
 
   /* ----- 移動（左スティック歩行・右スティック滑らか回転） ----- */
   function stickAxes(gp) {
@@ -2317,12 +3400,26 @@
     } else if (st.mode === "ground") {
       if ((mosuPlace === "stump" || mosuPlace === "ground") && t - st.restAt > 0.3) startFetch();
     }
+    updateExtraAcorns(dt, t);
   }
 
   /* ----- 通常画面のボタンと高さ ----- */
   document.getElementById("pokeBtn").addEventListener("click", function () { ensureAudio(); poke(); });
   document.getElementById("throwBtn").addEventListener("click", function () { ensureAudio(); throwAcornDemo(); });
   document.getElementById("waveBtn").addEventListener("click", function () { ensureAudio(); waveBack(); });
+  document.getElementById("fishBtn").addEventListener("click", function () {
+    ensureAudio();
+    if (fishGame.active && fishGame.phase !== "done") pullFishing();
+    else startFishing();
+  });
+  document.getElementById("basketBtn").addEventListener("click", function () { ensureAudio(); startBasket(); });
+  document.getElementById("blocksBtn").addEventListener("click", function () {
+    ensureAudio();
+    if (blockGame.active) autoStackBlock();
+    else startBlocks();
+  });
+  document.getElementById("gambleBtn").addEventListener("click", function () { ensureAudio(); startGamble(); });
+  document.getElementById("reliefBtn").addEventListener("click", function () { ensureAudio(); reliefCoins(); });
   if (heightRange) {
     heightRange.addEventListener("input", function () { setHeight(+heightRange.value, false); });
     heightRange.addEventListener("change", function () { setHeight(+heightRange.value, true); });
@@ -2393,6 +3490,7 @@
     }
     updateMosuPlace(dt, t);
     updateHandAcorn(dt, t);
+    updateGames(dt, t);
 
     /* もすの動き */
     var petAge = t - state.petT;
