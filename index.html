@@ -215,6 +215,7 @@
       <button class="act" id="blocksBtn" type="button">つみき</button>
       <button class="act" id="gambleBtn" type="button">くろしろ</button>
       <button class="act" id="reliefBtn" type="button">100コイン</button>
+      <button class="act" id="roomBtn" type="button">おへや</button>
     </div>
     <div class="group">
       <button class="mode" id="vrBtn" type="button">
@@ -442,6 +443,69 @@
     }
     flowers.count = placed;
     env.add(flowers);
+  })();
+
+  // 草原アップグレード: CC0のローポリ素材（Kenney Nature Kit等）の作風を参考に、
+  // 外部モデルは埋め込まず手続き生成で軽く追加（出典はASSETS.md）
+  (function upgradeMeadow() {
+    function flat(color) {
+      return new THREE.MeshStandardMaterial({ color: color, roughness: 1, flatShading: true });
+    }
+    // 松の木（段々の円錐）
+    [[-5.4,-4.4,1.1],[5.8,-4.8,1.25],[-7.6,0.6,1.4],[7.8,1.4,1.2],[-3.4,-10.5,1.6],[4.2,-11,1.7]].forEach(function(t){
+      var g=new THREE.Group();
+      var trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.07*t[2],0.12*t[2],0.9*t[2],7),flat(0x7a5636));
+      trunk.position.y=0.45*t[2]; trunk.castShadow=true; g.add(trunk);
+      [[1.15,0.95],[0.88,1.55],[0.58,2.1]].forEach(function(c,i){
+        var cone=new THREE.Mesh(new THREE.ConeGeometry(c[0]*t[2]*0.62,1.15*t[2],8),
+          flat([0x3f7d3a,0x4c8f42,0x5da34c][i]));
+        cone.position.y=c[1]*t[2]; cone.castShadow=true; g.add(cone);
+      });
+      g.position.set(t[0],groundHeight(t[0],t[1])-0.05,t[1]);
+      env.add(g);
+    });
+    // 茂み（平らな面の球を寄せる）
+    [[-1.7,-2.6],[1.9,-3.4],[-2.8,-0.9],[3.1,-0.7],[-1.3,0.9],[2.2,1.1],[-4.4,-3.2],[4.9,-2.9]].forEach(function(b){
+      var g=new THREE.Group();
+      for(var i=0;i<3;i++){
+        var m=new THREE.Mesh(new THREE.IcosahedronGeometry(rand(0.2,0.34),0),
+          flat(pick([0x5da34c,0x6db35a,0x4f9142])));
+        m.position.set(rand(-0.22,0.22),rand(0.14,0.3),rand(-0.18,0.18));
+        m.scale.y=0.75; m.castShadow=true; g.add(m);
+      }
+      g.position.set(b[0],groundHeight(b[0],b[1]),b[1]);
+      env.add(g);
+    });
+    // 岩の寄せ集め
+    [[-1.15,-1.85],[1.35,-2.0],[-3.6,-4.6],[3.9,-5.2]].forEach(function(r){
+      for(var i=0;i<3;i++){
+        var rock=new THREE.Mesh(new THREE.DodecahedronGeometry(rand(0.09,0.2),0),
+          flat(pick([0x9aa39c,0x8b968e,0xb0b8ae])));
+        var x=r[0]+rand(-0.22,0.22), z=r[1]+rand(-0.18,0.18);
+        rock.position.set(x,groundHeight(x,z)+0.05,z);
+        rock.scale.y=0.62; rock.rotation.set(rand(0,3),rand(0,3),0);
+        rock.castShadow=true; rock.receiveShadow=true; env.add(rock);
+      }
+    });
+    // 池へ続く飛び石
+    for(var si=0;si<6;si++){
+      var sx=0.55+si*0.27+((si%2)?0.07:-0.05), sz=-1.35-si*0.16;
+      var stone=new THREE.Mesh(new THREE.CylinderGeometry(rand(0.13,0.18),rand(0.16,0.21),0.045,9),flat(0xcabfa8));
+      stone.position.set(sx,0.022,sz); stone.receiveShadow=true; env.add(stone);
+    }
+    // 茎のある花を少し（花だけ浮かないように）
+    for(var fi=0;fi<36;fi++){
+      var fa=rand(0,Math.PI*2), fr=rand(0.8,4.6);
+      var fx=Math.cos(fa)*fr, fz=Math.sin(fa)*fr-0.8;
+      if(Math.hypot(fx,fz+0.95)<0.5) continue;
+      if(Math.pow((fx-2.35)/1.45,2)+Math.pow((fz+2.35)/1.05,2)<1) continue;
+      var gy=groundHeight(fx,fz);
+      var stem=new THREE.Mesh(new THREE.CylinderGeometry(0.006,0.008,0.16,5),flat(0x4f9142));
+      stem.position.set(fx,gy+0.08,fz); env.add(stem);
+      var head=new THREE.Mesh(new THREE.IcosahedronGeometry(0.032,0),
+        flat(pick([0xffb7cd,0xffd95e,0xffffff,0xc9b8ff,0xff9d7a])));
+      head.position.set(fx,gy+0.18,fz); head.scale.y=0.7; env.add(head);
+    }
   })();
 
   // 雲
@@ -989,6 +1053,7 @@
     scaleGroup.scale.setScalar(sizeFactor);
     grassDisc.scale.setScalar(sizeFactor);
     speechSprite.position.y = 0.155 * sizeFactor + 0.085;
+    if (typeof updateRoomScale === "function") updateRoomScale();
     var cm = Math.round(15 * sizeFactor);
     sizeLabel.textContent = v === 100 ? "て のひら・15cm" : cm + "cmくらい";
     if (announce) {
@@ -1419,6 +1484,7 @@
   var eatHandAmt = 0;
   var lastPoke = -9, lastClapAt = -9, clapCount = 0, clapArmed = true;
   var menuOpen = false, menuGroup = null, menuButtons = [], menuHover = null, menuHoverHolder = null;
+  var menuTouchCooldownUntil = 0;
   var menuHeaderCtx = null, menuHeaderTex = null;
   var pendingSelect = null, pendingPinch = null;
   var bothTrigWas = false, bothPinchWas = false;
@@ -1480,13 +1546,25 @@
   }
   // 投げの初速: 弱い投げは近くに、思いっきり投げたら遠くまで飛ぶ（上限あり）
   function throwVelocity(h, out) {
-    var speed = h.vel.length();
-    if (speed < 0.5) { out.copy(h.vel).multiplyScalar(0.4); return speed; }
+    var hv = (h.type === "hand" && h.tipVel.length() > h.vel.length()) ? h.tipVel : h.vel;
+    var speed = hv.length();
+    if (speed < 0.5) { out.copy(hv).multiplyScalar(0.4); return speed; }
     var scale = 1.2 + Math.min(1.6, (speed - 0.5) * 0.5);
-    out.copy(h.vel).multiplyScalar(scale);
+    out.copy(hv).multiplyScalar(scale);
     out.y += 0.35 + Math.min(1.1, (speed - 0.5) * 0.3);
     if (out.length() > 8) out.setLength(8);
     return speed;
+  }
+  // どんぐりを持つ位置: ハンドトラッキングはつまんだ指先（人差し指と親指の間）、
+  // コントローラーは仮想の手の指先寄りで投げやすい位置
+  function acornHoldPos(h, out) {
+    if (h.type === "hand" && h.pinchPos && h.pinchPos.lengthSq() > 0.0001) {
+      return out.copy(h.pinchPos);
+    }
+    if (h.type === "controller") {
+      return out.copy(h.pos).addScaledVector(h.normal, 0.055).addScaledVector(h.rayDir, 0.05);
+    }
+    return out.copy(h.tipPos).addScaledVector(h.normal, 0.02);
   }
   function spawnExtraAcorn(h) {
     if (h.hasAcorn || h.extraAcorn) return false;
@@ -1497,7 +1575,7 @@
     h.hasAcorn = true;
     a.mesh.visible = true;
     a.mesh.scale.setScalar(1);
-    a.mesh.position.copy(h.pos).addScaledVector(h.normal, 0.04);
+    acornHoldPos(h, a.mesh.position);
     sndGrab();
     return true;
   }
@@ -1520,7 +1598,7 @@
           hh.extraAcorn = null; hh.hasAcorn = false;
           a.holder = null; a.mode = "flying"; a.vel.set(0, 0, 0); a.usedAt = t;
         } else {
-          a.mesh.position.copy(a.holder.pos).addScaledVector(a.holder.normal, 0.04);
+          acornHoldPos(a.holder, a.mesh.position);
           a.mesh.rotation.y += dt * 1.5;
         }
       } else if (a.mode === "flying") {
@@ -1675,6 +1753,7 @@
       normal: new THREE.Vector3(0, 1, 0),
       rayOrigin: new THREE.Vector3(), rayDir: new THREE.Vector3(0, 0, -1),
       hasAcorn: false, squeezeHeld: false, pinchHeld: false, btnWas: {},
+      pinchPos: new THREE.Vector3(), menuTouchArmed: true,
       wave: { lastX: null, lastSign: 0, flips: [] }
     };
     holders.push(h);
@@ -1687,29 +1766,70 @@
     return null;
   }
   function buildVirtualHand(h) {
-    // VRで見える仮想の手（MRでは現実の手が見えるので隠す）
+    // VRで見える仮想の手。CC0ローポリ素材の作風を参考に手続き生成（外部モデルなし・軽量）。
+    // MRでは現実の手が見えるので隠す。親指は上向き・左右鏡像を維持。
     var g = new THREE.Group();
-    var palm = ball(0.037, gloveMat, 1.12, 0.42, 1.5);
-    palm.position.set(0, -0.012, 0.008);
+    var nailMat = new THREE.MeshStandardMaterial({ color: 0xffe9dc, roughness: 0.45 });
+    var shadeMat = new THREE.MeshStandardMaterial({ color: 0xecc9a0, roughness: 0.9 });
+    // 手のひら（甲を丸く、指の付け根にふくらみ）
+    var palm = ball(0.038, gloveMat, 1.08, 0.44, 1.45);
+    palm.position.set(0, -0.012, 0.01);
     g.add(palm);
+    var heel = ball(0.03, shadeMat, 1.05, 0.5, 1.0);
+    heel.position.set(0, -0.02, 0.045);
+    g.add(heel);
+    // 指4本: 3つの節＋爪。少し丸めて自然に
+    var fingerLen = [0.92, 1.08, 1.0, 0.78];
     for (var f = 0; f < 4; f++) {
-      var finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.0085, 0.034, 4, 10), gloveMat);
-      finger.position.set(-0.027 + f * 0.018, -0.008, -0.052);
-      finger.rotation.x = 1.15;
-      finger.castShadow = true;
-      g.add(finger);
+      var fx = -0.027 + f * 0.018;
+      var knuckle = ball(0.0105, gloveMat, 1, 0.85, 1);
+      knuckle.position.set(fx, -0.006, -0.04);
+      g.add(knuckle);
+      var segPos = [[-0.058, -0.009, 1.25], [-0.078, -0.016, 1.7], [-0.09, -0.027, 2.05]];
+      for (var sg = 0; sg < 3; sg++) {
+        var seg = new THREE.Mesh(
+          new THREE.CapsuleGeometry(0.0082 - sg * 0.0011, 0.016 * fingerLen[f], 4, 10), gloveMat);
+        seg.position.set(fx, segPos[sg][1], segPos[sg][0] * fingerLen[f]);
+        seg.rotation.x = segPos[sg][2];
+        seg.castShadow = true;
+        g.add(seg);
+      }
+      var nail = ball(0.0062, nailMat, 0.95, 0.4, 1.25);
+      nail.position.set(fx, -0.021, -0.092 * fingerLen[f]);
+      nail.rotation.x = 0.7;
+      g.add(nail);
     }
-    var thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.0095, 0.03, 4, 10), gloveMat);
-    // 親指は手の甲側の上向き（左右で鏡像）。以前は逆側に付いていた
-    thumb.position.set(h.handedness === "left" ? -0.033 : 0.033, 0.008, -0.018);
-    thumb.rotation.set(-0.55, 0, h.handedness === "left" ? -0.38 : 0.38);
-    thumb.castShadow = true;
+    // 親指: 2節＋爪。上向きで少し前方・内側へ（左右で鏡像）
+    var thumb = new THREE.Group();
+    var side = h.handedness === "left" ? -1 : 1;
+    var thumbBase = new THREE.Mesh(new THREE.CapsuleGeometry(0.0105, 0.02, 4, 10), gloveMat);
+    thumbBase.position.set(0, 0.012, 0);
+    thumbBase.castShadow = true;
+    thumb.add(thumbBase);
+    var thumbTipSeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.0088, 0.016, 4, 10), gloveMat);
+    thumbTipSeg.position.set(-side * 0.004, 0.036, -0.004);
+    thumbTipSeg.rotation.set(-0.35, 0, side * 0.22);
+    thumbTipSeg.castShadow = true;
+    thumb.add(thumbTipSeg);
+    var thumbNail = ball(0.0068, nailMat, 0.95, 1.2, 0.4);
+    thumbNail.position.set(-side * 0.007, 0.047, -0.009);
+    thumbNail.rotation.x = -0.4;
+    thumb.add(thumbNail);
+    thumb.position.set(side * 0.033, 0.002, -0.018);
+    thumb.rotation.set(-0.5, 0, side * 0.38);
     g.add(thumb);
     h.thumbMesh = thumb;
-    var cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.037, 0.05, 14), cuffMat);
-    cuff.position.set(0, -0.014, 0.082);
-    cuff.rotation.x = Math.PI / 2;
+    // 袖口（カフス＋縁取り）
+    var cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.042, 0.055, 16), cuffMat);
+    cuff.position.set(0, -0.016, 0.085);
+    cuff.rotation.x = Math.PI / 2 - 0.15;
+    cuff.castShadow = true;
     g.add(cuff);
+    var trim = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.005, 8, 20),
+      new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.6 }));
+    trim.position.set(0, -0.012, 0.06);
+    trim.rotation.x = 0.15;
+    g.add(trim);
     g.position.set(0, -0.018, 0.012);
     g.rotation.x = 0.22;
     h.gripObj.add(g);
@@ -1840,7 +1960,7 @@
     h.hasAcorn = true;
     handAcorn.visible = true;
     handAcorn.scale.setScalar(1);
-    handAcorn.position.copy(h.pos).addScaledVector(h.normal, 0.04);
+    acornHoldPos(h, handAcorn.position);
     state.noseUntil = clockTime + 1.6;
     faceToward(h.pos);
     if (h.pos.distanceTo(mosuCenter(tmpV)) > 0.65 && mosuPlace === "stump") {
@@ -2033,6 +2153,7 @@
       ["つみき", "高く積む", "blocks"],
       ["くろしろ", "2倍勝負", "gamble"],
       ["100コイン", "こまったとき", "relief"],
+      ["おへや", "500コイン", "room"],
       ["とじる", "メニューを閉じる", "close"]
     ];
     defs.forEach(function (def, idx) {
@@ -2094,6 +2215,8 @@
     menuGroup.lookAt(cp);
     menuGroup.visible = true;
     menuOpen = true;
+    menuTouchCooldownUntil = clockTime + 0.6;   // 開いた直後の手で誤爆しない
+    holders.forEach(function (h) { h.menuTouchArmed = true; });
     updateMenuHeader();
     say(["メニューもす"]);
     sndMenu();
@@ -2128,6 +2251,7 @@
       else if (action === "poke") poke();
       else if (action === "acorn") giveAcorn();
       else if (action === "call") callMosu();
+      else if (action === "room") toggleRoom();
       else if (typeof startGame === "function") startGame(action);
     }
   }
@@ -2149,6 +2273,28 @@
         bestDist = hits[0].distance;
       }
     });
+    // ハンドトラッキング: 指先でボタンに触れても選べる（指してつまむ選択も従来通り）
+    var touchBtn = null;
+    holders.forEach(function (h) {
+      if (h.type !== "hand" || !h.active) return;
+      tmpV.copy(h.tipPos);
+      menuGroup.worldToLocal(tmpV);
+      var hit = null;
+      if (Math.abs(tmpV.z) < 0.04) {
+        menuButtons.forEach(function (b) {
+          if (Math.abs(tmpV.x - b.position.x) < 0.082 &&
+              Math.abs(tmpV.y - b.position.y) < 0.055) hit = b;
+        });
+      }
+      if (!hit) { h.menuTouchArmed = true; return; }   // 一度離すまで再発火しない
+      touchBtn = hit;
+      if (h.menuTouchArmed && clockTime >= menuTouchCooldownUntil) {
+        h.menuTouchArmed = false;
+        menuTouchCooldownUntil = clockTime + 0.7;
+        activateMenu(hit.userData.action);
+      }
+    });
+    if (touchBtn && menuOpen) { best = touchBtn; }
     menuHover = best;
     menuHoverHolder = bestHolder;
     menuButtons.forEach(function (b) {
@@ -2539,7 +2685,7 @@
   var basketGame = { active: false, endsAt: 0, count: 0, score: 0, hideAt: 0, signSec: -1 };
   var basketGroup = new THREE.Group();
   var basketSign = makeTextSign(0.62, 0.23);
-  var basketVessels = [];   // 手前1倍・奥の銀2倍・さらに奥の金3倍
+  var basketVessels = [];   // 手前10コイン・奥の銀20コイン・さらに奥の金100コイン（左右に動く）
   var basketLabels = [];
   function buildVessel(wallColor, bandColor, rimColor, metal) {
     var g = new THREE.Group();
@@ -2573,21 +2719,23 @@
   }
   (function buildBasket() {
     var defs = [
-      { mult: 1, z: 0, label: "1ばいもす", vessel: buildVessel(0xc99a63, 0x8a6544, 0xa67c52, false) },
-      { mult: 2, z: -0.9, label: "ぎん 2ばいもす", vessel: buildVessel(0xd9dee6, 0xaab4c4, 0xc3ccd9, true) },
-      { mult: 3, z: -1.8, label: "きん 3ばいもす", vessel: buildVessel(0xf2c14e, 0xd99a26, 0xe8b13c, true) }
+      { coin: 10, z: 0, label: "10コインもす", vessel: buildVessel(0xc99a63, 0x8a6544, 0xa67c52, false) },
+      { coin: 20, z: -1.35, label: "ぎん 20コインもす", vessel: buildVessel(0xd9dee6, 0xaab4c4, 0xc3ccd9, true) },
+      { coin: 100, z: -3.1, label: "きん 100コインもす", vessel: buildVessel(0xf2c14e, 0xd99a26, 0xe8b13c, true) }
     ];
-    defs.forEach(function (d) {
+    defs.forEach(function (d, di) {
       d.vessel.position.set(0, 0, d.z);
       basketGroup.add(d.vessel);
-      var label = makeTextSign(0.4, 0.15);
-      label.position.set(0, 0.56, d.z);
+      // ラベルは籠よりずっと上へ（籠が隠れないように）
+      var label = makeTextSign(0.46, 0.17);
+      label.position.set(0, 1.02, d.z);
       label.userData.setText([d.label]);
       basketGroup.add(label);
       basketLabels.push(label);
-      basketVessels.push({ obj: d.vessel, mult: d.mult, pos: new THREE.Vector3() });
+      basketVessels.push({ obj: d.vessel, coin: d.coin, gold: di === 2, label: label,
+        pos: new THREE.Vector3() });
     });
-    basketSign.position.y = 0.86;
+    basketSign.position.set(0, 1.42, -0.4);
     basketGroup.add(basketSign);
     basketGroup.visible = false;
     scene.add(basketGroup);
@@ -2614,16 +2762,16 @@
     basketGame.score = 0;
     basketGame.endsAt = clockTime + 30;
     basketGame.signSec = -1;
-    say(["かごいれ もす！", "ぎんは 2ばい、", "きんは 3ばいもす"]);
+    say(["かごいれ もす！", "ぎんは 20コイン、", "うごく きんは 100コインもす"]);
     sndMenu();
-    showGamePanel("かごいれ: どんぐりを なげて 器に入れてね（30びょう・銀2倍・金3倍）",
+    showGamePanel("かごいれ: どんぐりを なげて 器に入れてね（30びょう・銀20・動く金100コイン）",
       [["なげる", function () { throwAcornDemo(); }], ["やめる", function () { finishBasket(true); }]]);
   }
   function finishBasket(cancelled) {
     if (!basketGame.active) return;
     basketGame.active = false;
     basketGame.hideAt = clockTime + 4;
-    var reward = basketGame.score * 10;
+    var reward = basketGame.score;
     if (reward > 0) addCoins(reward);
     basketSign.userData.setText(["おわりもす", basketGame.count + "こ・" + reward + "コイン"]);
     say(cancelled ? ["やめたもす"] :
@@ -2646,13 +2794,13 @@
     if (hit) {
       countedObj.basketCounted = true;
       basketGame.count++;
-      basketGame.score += hit.mult;
+      basketGame.score += hit.coin;
       basketGame.signSec = -1;
       tone(1046, 0, 0.12, 0.05, "triangle");
       tone(1568, 0.07, 0.18, 0.05, "triangle");
-      if (hit.mult > 1) tone(2093, 0.14, 0.22, 0.05, "triangle");
-      say(hit.mult > 1 ? [basketGame.count + "こ目もす！", hit.mult + "ばいもす！"]
-        : [basketGame.count + "こ目もす！"]);
+      if (hit.coin > 10) tone(2093, 0.14, 0.22, 0.05, "triangle");
+      say(hit.gold ? ["きんに 入ったもす！", "100コインもす！"]
+        : [basketGame.count + "こ目もす！", hit.coin + "コインもす"]);
       state.hopT = clockTime;
       if (countedObj.mesh) recycleExtraAcorn(countedObj);
       else { handAcornState.mode = "none"; handAcorn.visible = false; }
@@ -2660,6 +2808,15 @@
   }
   function updateBasket(dt, t) {
     if (basketGroup.visible) {
+      // 金の籠は左右にゆらゆら動く。ラベルも一緒に動く
+      basketVessels.forEach(function (v) {
+        if (v.gold) {
+          var gx = basketGame.active ? Math.sin(t * 1.35) * 0.55 : 0;
+          v.obj.position.x = gx;
+          if (v.label) v.label.position.x = gx;
+        }
+      });
+      refreshBasketVesselPos();
       faceCamera(basketSign);
       basketLabels.forEach(function (l) { faceCamera(l); });
     }
@@ -2671,7 +2828,7 @@
     if (left !== basketGame.signSec) {
       basketGame.signSec = left;
       basketSign.userData.setText(["のこり " + left + "びょう",
-        basketGame.count + "こ・" + basketGame.score * 10 + "コインぶんもす"]);
+        basketGame.count + "こ・" + basketGame.score + "コインぶんもす"]);
     }
     extraAcorns.forEach(function (a) {
       if (a.mode === "flying") checkBasketScore(a.mesh, a.vel, a);
@@ -3095,6 +3252,192 @@
     }
   }
 
+
+  /* ----- おへや（500コインのドールハウス） ----- */
+  var ROOM_PRICE = 500;
+  var roomOwned = false, roomVisible = false, roomConfirmUntil = 0;
+  try { roomOwned = localStorage.getItem("mosu-vr-room-v1") === "1"; } catch (e) {}
+  var roomGroup = new THREE.Group();
+  var roomRoof = new THREE.Group();
+  (function buildRoom() {
+    var W = 1.2, D = 1.0, H = 0.82, T = 0.035;
+    function box(w, h, d, color, x, y, z, rough) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, rough == null ? 0.95 : rough));
+      m.position.set(x, y, z);
+      m.castShadow = true; m.receiveShadow = true;
+      roomGroup.add(m);
+      return m;
+    }
+    // 床（板の色違い）
+    box(W, 0.04, D, 0xd9b98a, 0, 0.02, 0);
+    for (var i = 0; i < 5; i++) box(W, 0.005, 0.012, 0xb28c58, 0, 0.043, -D / 2 + 0.1 + i * 0.2);
+    // 壁: 後ろ・左右（白い箱）。前は開口部つき
+    box(W, H, T, 0xfff6e8, 0, H / 2, -D / 2);
+    box(T, H, D, 0xfff1de, -W / 2, H / 2, 0);
+    box(T, H, D, 0xfff1de, W / 2, H / 2, 0);
+    var openW = 0.42;
+    var sideW = (W - openW) / 2;
+    box(sideW, H, T, 0xfff6e8, -(openW / 2 + sideW / 2), H / 2, D / 2);
+    box(sideW, H, T, 0xfff6e8, (openW / 2 + sideW / 2), H / 2, D / 2);
+    box(openW, H - 0.62, T, 0xfff6e8, 0, 0.62 + (H - 0.62) / 2, D / 2);   // 開口部の上
+    // 窓（後ろ壁と左壁）
+    function window_(x, y, z, ry) {
+      var g = new THREE.Group();
+      var glass = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3),
+        new THREE.MeshStandardMaterial({ color: 0xbfeaff, roughness: 0.25, emissive: 0x6fb7d9, emissiveIntensity: 0.35 }));
+      g.add(glass);
+      [[0, 0.16, 0.34, 0.03], [0, -0.16, 0.34, 0.03], [-0.16, 0, 0.03, 0.34], [0.16, 0, 0.03, 0.34],
+       [0, 0, 0.34, 0.018], [0, 0, 0.018, 0.34]].forEach(function (f) {
+        var fr = new THREE.Mesh(new THREE.BoxGeometry(f[2], f[3], 0.02), mat(0x8a6544, 0.9));
+        fr.position.set(f[0], f[1], 0.012);
+        g.add(fr);
+      });
+      g.position.set(x, y, z);
+      g.rotation.y = ry;
+      roomGroup.add(g);
+    }
+    window_(-0.3, 0.52, -D / 2 + 0.025, 0);
+    window_(0.34, 0.52, -D / 2 + 0.025, 0);
+    window_(-W / 2 + 0.025, 0.52, 0.05, Math.PI / 2);
+    // 屋根（大きいときだけ。三角屋根）
+    var roofMat = mat(0xe0784f, 0.9);
+    [-1, 1].forEach(function (sd) {
+      var slope = new THREE.Mesh(new THREE.BoxGeometry(W + 0.16, 0.035, 0.68), roofMat);
+      slope.position.set(0, H + 0.17, sd * 0.26);
+      slope.rotation.x = sd * 0.62;
+      slope.castShadow = true;
+      roomRoof.add(slope);
+    });
+    roomGroup.add(roomRoof);
+    // 家具: ベッド
+    box(0.52, 0.09, 0.3, 0xa67c52, -0.3, 0.085, -0.28);
+    box(0.5, 0.07, 0.28, 0xffffff, -0.3, 0.16, -0.28);
+    box(0.34, 0.045, 0.29, 0xffb7cd, -0.22, 0.2, -0.28);
+    box(0.14, 0.05, 0.2, 0xfff6e8, -0.46, 0.21, -0.28);
+    box(0.04, 0.3, 0.3, 0x8a6544, -0.56, 0.19, -0.28);
+    // テーブルと椅子
+    var tableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.03, 20), mat(0xc99a63, 0.9));
+    tableTop.position.set(0.32, 0.3, 0.08);
+    tableTop.castShadow = true;
+    roomGroup.add(tableTop);
+    var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.28, 10), mat(0x8a6544, 0.95));
+    leg.position.set(0.32, 0.15, 0.08);
+    roomGroup.add(leg);
+    [[0.32, 0.38], [0.58, 0.08]].forEach(function (cp) {
+      box(0.16, 0.035, 0.16, 0xa67c52, cp[0], 0.17, cp[1]);
+      box(0.16, 0.2, 0.03, 0xa67c52, cp[0], 0.28, cp[1] + 0.075);
+      box(0.13, 0.15, 0.13, 0x8a6544, cp[0], 0.075, cp[1]);
+    });
+    // ラグ・棚・ランプ・どんぐりかご
+    var rug = new THREE.Mesh(new THREE.CircleGeometry(0.3, 26), mat(0x9fd4a8, 1));
+    rug.rotation.x = -Math.PI / 2;
+    rug.position.set(0.05, 0.047, 0.12);
+    rug.receiveShadow = true;
+    roomGroup.add(rug);
+    box(0.34, 0.03, 0.12, 0xa67c52, 0.36, 0.55, -0.42);
+    [0xe0784f, 0x5da9d6, 0xf2c14e].forEach(function (c, bi) {
+      box(0.045, 0.13, 0.09, c, 0.26 + bi * 0.06, 0.63, -0.42);
+    });
+    var lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.42, 8), mat(0x8a6544, 0.9));
+    lampPole.position.set(0.5, 0.25, -0.36);
+    roomGroup.add(lampPole);
+    var lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.11, 16, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0xffe3a8, roughness: 0.8, emissive: 0xffc46b,
+        emissiveIntensity: 0.55, side: THREE.DoubleSide }));
+    lampShade.position.set(0.5, 0.5, -0.36);
+    roomGroup.add(lampShade);
+    var miniBasket = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.065, 0.11, 14, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0xc99a63, roughness: 1, side: THREE.DoubleSide }));
+    miniBasket.position.set(-0.45, 0.1, 0.32);
+    roomGroup.add(miniBasket);
+    roomGroup.position.set(-1.55, 0, -1.5);
+    roomGroup.rotation.y = 0.38;
+    roomGroup.visible = false;
+    scene.add(roomGroup);
+  })();
+  function updateRoomScale() {
+    if (!roomGroup || !roomRoof) return;   // 初期化前に大きさ設定から呼ばれても落ちない
+    // もすが小さいときは上から見下ろすドールハウス（屋根なし）、
+    // 大きいときは部屋も大きくなって中に入れる（屋根あり）
+    var s = clamp(sizeFactor, 1, 2.8);
+    roomGroup.scale.setScalar(s);
+    roomRoof.visible = sizeFactor > 1.6;
+  }
+  function showRoom() {
+    roomVisible = true;
+    updateRoomScale();
+    roomGroup.visible = true;
+    var inside = new THREE.Vector3(0.02, 0.05 * roomGroup.scale.x, 0.05);
+    roomGroup.localToWorld(inside);
+    inside.y = 0.05 * roomGroup.scale.x;
+    startTrip(inside, { place: "ground",
+      onDone: function () { mosuPlace = "ground"; state.hopT = clockTime;
+        camera.getWorldPosition(tmpV); faceToward(tmpV); } });
+    say(sizeFactor > 1.6 ? ["おへやもす！", "なかに 入れるもす"]
+      : ["おへやもす！", "うえから のぞいてほしいもす"]);
+    burstHearts(8);
+    sndCoin();
+  }
+  function hideRoom() {
+    roomVisible = false;
+    roomGroup.visible = false;
+    tripHome(["おへやは", "また こんどもす"]);
+  }
+  function toggleRoom() {
+    ensureAudio();
+    if (!roomOwned) {
+      if (coins < ROOM_PRICE) {
+        say(["おへやは 500コインもす", "いま " + coins + "まいもす",
+             "あと " + (ROOM_PRICE - coins) + "まい ためてほしいもす"]);
+        sndBad();
+        showGamePanel("おへやは 500コイン（いま " + coins + "まい）。ミニゲームでためてね",
+          [["とじる", hideGamePanel]]);
+        return;
+      }
+      if (clockTime < roomConfirmUntil) {
+        roomConfirmUntil = 0;
+        addCoins(-ROOM_PRICE);
+        roomOwned = true;
+        try { localStorage.setItem("mosu-vr-room-v1", "1"); } catch (e) {}
+        hideGamePanel();
+        say(["かったもす！", "500コインで おへやもす"]);
+        showRoom();
+        return;
+      }
+      roomConfirmUntil = clockTime + 9;
+      say(["500コインで おへやを", "かうもす？", "もういちど おへやを おしてほしいもす"]);
+      showGamePanel("おへやを 500コインで買う？（いま " + coins + "まい）",
+        [["かう", function () { roomConfirmUntil = clockTime + 9; toggleRoom(); }],
+         ["やめる", hideGamePanel]]);
+      return;
+    }
+    if (roomVisible) hideRoom();
+    else showRoom();
+  }
+  function updateRoom(dt, t) {
+    if (!roomVisible || !renderer.xr.isPresenting) return;
+    // 簡易の当たり判定: 壁（開口部以外）を通り抜けたら押し戻す
+    camera.getWorldPosition(tmpV);
+    var local = roomGroup.worldToLocal(tmpV.clone());
+    var W = 1.2, D = 1.0, H = 0.82, m = 0.16;
+    if (local.y > H + 0.1) return;
+    var push = null;
+    if (Math.abs(local.x) < W / 2 + m && Math.abs(local.z) < D / 2 + m) {
+      if (local.z > D / 2 - m && local.z < D / 2 + m && Math.abs(local.x) > 0.21) {
+        push = new THREE.Vector3(0, 0, (local.z > D / 2 ? 1 : -1) * (m - Math.abs(local.z - D / 2)));
+      } else if (local.z < -D / 2 + m && local.z > -D / 2 - m) {
+        push = new THREE.Vector3(0, 0, -(m - Math.abs(local.z + D / 2)));
+      } else if (Math.abs(local.x) > W / 2 - m && Math.abs(local.x) < W / 2 + m) {
+        push = new THREE.Vector3(Math.sign(local.x) * (m - Math.abs(Math.abs(local.x) - W / 2)), 0, 0);
+      }
+    }
+    if (push) {
+      push.multiplyScalar(roomGroup.scale.x);
+      push.applyQuaternion(roomGroup.quaternion);
+      dolly.position.add(push);
+    }
+  }
+
   /* ----- ゲーム共通の入口 ----- */
   function stopOtherGames(except) {
     if (except !== "fish" && fishGame.active) endFishing();
@@ -3168,6 +3511,7 @@
     updateBasket(dt, t);
     updateBlocks(dt, t);
     updateGambleHover();
+    updateRoom(dt, t);
   }
   refreshCoins();
 
@@ -3325,6 +3669,13 @@
           if (h.handedness === "left") h.normal.multiplyScalar(-1);
           h.pos.copy(tmpA).add(tmpB).multiplyScalar(0.5).addScaledVector(h.normal, 0.012);
           tip.getWorldPosition(h.tipPos);
+          var thumbTip = j["thumb-tip"];
+          if (thumbTip) {
+            thumbTip.getWorldPosition(tmpA);
+            h.pinchPos.copy(h.tipPos).add(tmpA).multiplyScalar(0.5);
+          } else {
+            h.pinchPos.copy(h.tipPos);
+          }
           if (prox) {
             prox.getWorldPosition(tmpA);
             h.rayDir.copy(h.tipPos).sub(tmpA);
@@ -3497,7 +3848,7 @@
         st.vel.set(0, 0, 0);
         st.holder = null;
       } else {
-        handAcorn.position.copy(st.holder.pos).addScaledVector(st.holder.normal, 0.04);
+        acornHoldPos(st.holder, handAcorn.position);
         handAcorn.rotation.y += dt * 1.5;
         parts.head.getWorldPosition(tmpHead);
         if (mosuPlace !== "trip" && handAcorn.position.distanceTo(tmpHead) < 0.16 + 0.04 * sizeFactor) {
@@ -3566,6 +3917,7 @@
   });
   document.getElementById("gambleBtn").addEventListener("click", function () { ensureAudio(); startGamble(); });
   document.getElementById("reliefBtn").addEventListener("click", function () { ensureAudio(); reliefCoins(); });
+  document.getElementById("roomBtn").addEventListener("click", function () { ensureAudio(); toggleRoom(); });
   if (heightRange) {
     heightRange.addEventListener("input", function () { setHeight(+heightRange.value, false); });
     heightRange.addEventListener("change", function () { setHeight(+heightRange.value, true); });
