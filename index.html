@@ -1372,6 +1372,14 @@
       if (typeof gameSelect === "function" && gameSelect(h)) { pulse(c); return; }
       pendingSelect = { holder: h, at: clockTime + 0.22 };
     });
+    c.addEventListener("selectend", function (e) {
+      if (e && e.data && e.data.hand) return;
+      var h = controllerHolder(i);
+      if (h && h.blockTriggerHeld) {
+        h.blockTriggerHeld = false;
+        if (typeof gameRelease === "function") gameRelease(h);
+      }
+    });
     c.addEventListener("squeezestart", function (e) {
       if (e && e.data && e.data.hand) return;
       ensureAudio();
@@ -1692,8 +1700,9 @@
       g.add(finger);
     }
     var thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.0095, 0.03, 4, 10), gloveMat);
-    thumb.position.set(h.handedness === "left" ? 0.032 : -0.032, 0.002, -0.02);
-    thumb.rotation.set(-0.35, 0, h.handedness === "left" ? 0.25 : -0.25);
+    // 親指は手の甲側の上向き（左右で鏡像）。以前は逆側に付いていた
+    thumb.position.set(h.handedness === "left" ? -0.033 : 0.033, 0.008, -0.018);
+    thumb.rotation.set(-0.55, 0, h.handedness === "left" ? -0.38 : 0.38);
     thumb.castShadow = true;
     g.add(thumb);
     h.thumbMesh = thumb;
@@ -1737,8 +1746,8 @@
     hc.rayObj.addEventListener("connected", function (e) {
       hc.handedness = e.data.handedness || hc.handedness;
       if (hc.thumbMesh) {
-        hc.thumbMesh.position.x = hc.handedness === "left" ? 0.032 : -0.032;
-        hc.thumbMesh.rotation.z = hc.handedness === "left" ? 0.25 : -0.25;
+        hc.thumbMesh.position.x = hc.handedness === "left" ? -0.033 : 0.033;
+        hc.thumbMesh.rotation.z = hc.handedness === "left" ? -0.38 : 0.38;
       }
     });
     hc.rayObj.addEventListener("disconnected", function () {
@@ -1921,9 +1930,11 @@
     from.addScaledVector(dir, 0.25);
     from.y -= 0.04;
     var target;
-    if (typeof basketGame !== "undefined" && basketGame.active) {
-      target = basketGroup.position.clone();
-      target.x += rand(-0.16, 0.16); target.z += rand(-0.16, 0.16);
+    if (typeof basketGame !== "undefined" && basketGame.active &&
+        typeof basketVessels !== "undefined" && basketVessels.length) {
+      var pickV = basketVessels[Math.random() < 0.5 ? 0 : (Math.random() < 0.6 ? 1 : 2)];
+      target = pickV.pos.clone();
+      target.x += rand(-0.15, 0.15); target.z += rand(-0.15, 0.15);
       target.y = 0.36;
     } else if (renderer.xr.isPresenting) {
       target = playerFront(rand(1.0, 1.5), 0);
@@ -2292,12 +2303,19 @@
     handle.rotation.x = Math.PI / 2.6;
     handle.position.set(0, 0.05, -0.08);
     rodGroup.add(handle);
-    var rod = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.011, 1.25, 8), mat(0x6b4a2c, 0.85));
+    var rod = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.011, 1.95, 8), mat(0x6b4a2c, 0.85));
     rod.rotation.x = Math.PI / 2.9;
-    rod.position.set(0, 0.34, -0.48);
+    rod.position.set(0, 0.52, -0.74);
     rod.castShadow = true;
     rodGroup.add(rod);
-    rodTip.position.set(0, 0.68, -0.98);
+    // 糸を通す小さな輪（ガイド）を竿に沿って付ける
+    [0.35, 0.62, 0.88].forEach(function (k) {
+      var guide = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.0022, 6, 14), mat(0xd8d8e0, 0.4));
+      guide.position.set(0, 1.05 * k, -1.52 * k);
+      guide.rotation.x = Math.PI / 2.9;
+      rodGroup.add(guide);
+    });
+    rodTip.position.set(0, 1.05, -1.52);
     rodGroup.add(rodTip);
     rodGroup.visible = false;
     scene.add(rodGroup);
@@ -2312,7 +2330,10 @@
     bobber.visible = false;
     scene.add(bobber);
   })();
-  var fishLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+  var FISH_LINE_PTS = 30;
+  var fishLineGeo = new THREE.BufferGeometry();
+  fishLineGeo.setAttribute("position",
+    new THREE.BufferAttribute(new Float32Array(FISH_LINE_PTS * 3), 3));
   var fishLine = new THREE.Line(fishLineGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 }));
   fishLine.visible = false;
   scene.add(fishLine);
@@ -2489,41 +2510,92 @@
         bobber.visible = false;
       }
     }
+    // 糸: 竿先から浮きへ、たるみのある曲線で垂らす（投げ・回収中は張る）
     var pts = fishLineGeo.attributes.position;
-    pts.setXYZ(0, tip.x, tip.y, tip.z);
-    pts.setXYZ(1, bobber.position.x, bobber.position.y, bobber.position.z);
+    var lineDist = tip.distanceTo(bobber.position);
+    var taut = fishGame.phase === "casting" || fishGame.phase === "caught";
+    var sag = taut ? Math.min(0.05, lineDist * 0.03)
+      : clamp(lineDist * 0.22, 0.1, 0.5);
+    var sway = taut ? 0 : Math.sin(t * 1.3) * 0.02;
+    var ctrlX = (tip.x + bobber.position.x) / 2 + sway;
+    var ctrlY = Math.max(bobber.position.y + 0.02,
+      (tip.y + bobber.position.y) / 2 - sag);
+    var ctrlZ = (tip.z + bobber.position.z) / 2;
+    for (var li = 0; li < FISH_LINE_PTS - 3; li++) {
+      var u = li / (FISH_LINE_PTS - 4), v = 1 - u;
+      pts.setXYZ(li,
+        v * v * tip.x + 2 * v * u * ctrlX + u * u * bobber.position.x,
+        v * v * tip.y + 2 * v * u * ctrlY + u * u * bobber.position.y,
+        v * v * tip.z + 2 * v * u * ctrlZ + u * u * bobber.position.z);
+    }
+    // 浮きから水面下へ垂れる分
+    pts.setXYZ(FISH_LINE_PTS - 3, bobber.position.x, bobber.position.y - 0.05, bobber.position.z);
+    pts.setXYZ(FISH_LINE_PTS - 2, bobber.position.x, bobber.position.y - 0.1, bobber.position.z);
+    pts.setXYZ(FISH_LINE_PTS - 1, bobber.position.x, bobber.position.y - 0.14, bobber.position.z);
     pts.needsUpdate = true;
   }
 
   /* ----- どんぐり かごいれ ----- */
-  var basketGame = { active: false, endsAt: 0, count: 0, hideAt: 0, signSec: -1 };
+  var basketGame = { active: false, endsAt: 0, count: 0, score: 0, hideAt: 0, signSec: -1 };
   var basketGroup = new THREE.Group();
   var basketSign = makeTextSign(0.62, 0.23);
-  (function buildBasket() {
+  var basketVessels = [];   // 手前1倍・奥の銀2倍・さらに奥の金3倍
+  var basketLabels = [];
+  function buildVessel(wallColor, bandColor, rimColor, metal) {
+    var g = new THREE.Group();
     var wall = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.21, 0.36, 18, 1, true),
-      new THREE.MeshStandardMaterial({ color: 0xc99a63, roughness: 0.95, side: THREE.DoubleSide }));
+      new THREE.MeshStandardMaterial({ color: wallColor, roughness: metal ? 0.32 : 0.95,
+        metalness: metal ? 0.85 : 0, side: THREE.DoubleSide }));
     wall.position.y = 0.18;
     wall.castShadow = true;
-    basketGroup.add(wall);
+    g.add(wall);
     [0.08, 0.2, 0.32].forEach(function (y) {
-      var band = new THREE.Mesh(new THREE.TorusGeometry(0.215 + y * 0.22, 0.014, 8, 28), mat(0x8a6544, 1));
+      var band = new THREE.Mesh(new THREE.TorusGeometry(0.215 + y * 0.22, 0.014, 8, 28),
+        new THREE.MeshStandardMaterial({ color: bandColor, roughness: metal ? 0.35 : 1,
+          metalness: metal ? 0.85 : 0 }));
       band.rotation.x = Math.PI / 2;
       band.position.y = y;
-      basketGroup.add(band);
+      g.add(band);
     });
-    var rim = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.02, 10, 32), mat(0xa67c52, 0.95));
+    var rim = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.02, 10, 32),
+      new THREE.MeshStandardMaterial({ color: rimColor, roughness: metal ? 0.3 : 0.95,
+        metalness: metal ? 0.9 : 0 }));
     rim.rotation.x = Math.PI / 2;
     rim.position.y = 0.36;
-    basketGroup.add(rim);
-    var bottom = new THREE.Mesh(new THREE.CircleGeometry(0.21, 24), mat(0xa67c52, 1));
+    g.add(rim);
+    var bottom = new THREE.Mesh(new THREE.CircleGeometry(0.21, 24),
+      new THREE.MeshStandardMaterial({ color: rimColor, roughness: metal ? 0.4 : 1,
+        metalness: metal ? 0.8 : 0 }));
     bottom.rotation.x = -Math.PI / 2;
     bottom.position.y = 0.012;
-    basketGroup.add(bottom);
-    basketSign.position.y = 0.68;
+    g.add(bottom);
+    return g;
+  }
+  (function buildBasket() {
+    var defs = [
+      { mult: 1, z: 0, label: "1ばいもす", vessel: buildVessel(0xc99a63, 0x8a6544, 0xa67c52, false) },
+      { mult: 2, z: -0.9, label: "ぎん 2ばいもす", vessel: buildVessel(0xd9dee6, 0xaab4c4, 0xc3ccd9, true) },
+      { mult: 3, z: -1.8, label: "きん 3ばいもす", vessel: buildVessel(0xf2c14e, 0xd99a26, 0xe8b13c, true) }
+    ];
+    defs.forEach(function (d) {
+      d.vessel.position.set(0, 0, d.z);
+      basketGroup.add(d.vessel);
+      var label = makeTextSign(0.4, 0.15);
+      label.position.set(0, 0.56, d.z);
+      label.userData.setText([d.label]);
+      basketGroup.add(label);
+      basketLabels.push(label);
+      basketVessels.push({ obj: d.vessel, mult: d.mult, pos: new THREE.Vector3() });
+    });
+    basketSign.position.y = 0.86;
     basketGroup.add(basketSign);
     basketGroup.visible = false;
     scene.add(basketGroup);
   })();
+  function refreshBasketVesselPos() {
+    basketGroup.updateMatrixWorld(true);
+    basketVessels.forEach(function (v) { v.obj.getWorldPosition(v.pos); });
+  }
   function startBasket() {
     stopOtherGames("basket");
     if (renderer.xr.isPresenting) {
@@ -2532,21 +2604,26 @@
     } else {
       basketGroup.position.set(0.62, 0, -1.85);
     }
+    // 器の列がプレイヤーから奥へ伸びる向きにする（手前1倍・銀2倍・金3倍）
+    camera.getWorldPosition(tmpV);
+    basketGroup.lookAt(tmpV.x, 0, tmpV.z);
+    refreshBasketVesselPos();
     basketGroup.visible = true;
     basketGame.active = true;
     basketGame.count = 0;
+    basketGame.score = 0;
     basketGame.endsAt = clockTime + 30;
     basketGame.signSec = -1;
-    say(["かごいれ もす！", "30びょうで", "いくつ 入るもす？"]);
+    say(["かごいれ もす！", "ぎんは 2ばい、", "きんは 3ばいもす"]);
     sndMenu();
-    showGamePanel("かごいれ: どんぐりを なげて かごに入れてね（30びょう）",
+    showGamePanel("かごいれ: どんぐりを なげて 器に入れてね（30びょう・銀2倍・金3倍）",
       [["なげる", function () { throwAcornDemo(); }], ["やめる", function () { finishBasket(true); }]]);
   }
   function finishBasket(cancelled) {
     if (!basketGame.active) return;
     basketGame.active = false;
     basketGame.hideAt = clockTime + 4;
-    var reward = basketGame.count * 10;
+    var reward = basketGame.score * 10;
     if (reward > 0) addCoins(reward);
     basketSign.userData.setText(["おわりもす", basketGame.count + "こ・" + reward + "コイン"]);
     say(cancelled ? ["やめたもす"] :
@@ -2559,22 +2636,33 @@
   function checkBasketScore(mesh, vel, countedObj) {
     if (!basketGame.active || countedObj.basketCounted) return;
     var rimY = basketGroup.position.y + 0.36;
-    var dx = mesh.position.x - basketGroup.position.x;
-    var dz = mesh.position.z - basketGroup.position.z;
-    if (vel.y < 0 && mesh.position.y < rimY + 0.06 && mesh.position.y > rimY - 0.22 &&
-        dx * dx + dz * dz < 0.24 * 0.24) {
+    if (vel.y >= 0 || mesh.position.y >= rimY + 0.06 || mesh.position.y <= rimY - 0.22) return;
+    var hit = null;
+    basketVessels.forEach(function (v) {
+      var dx = mesh.position.x - v.pos.x;
+      var dz = mesh.position.z - v.pos.z;
+      if (dx * dx + dz * dz < 0.24 * 0.24) hit = v;
+    });
+    if (hit) {
       countedObj.basketCounted = true;
       basketGame.count++;
+      basketGame.score += hit.mult;
+      basketGame.signSec = -1;
       tone(1046, 0, 0.12, 0.05, "triangle");
       tone(1568, 0.07, 0.18, 0.05, "triangle");
-      say([basketGame.count + "こ目もす！"]);
+      if (hit.mult > 1) tone(2093, 0.14, 0.22, 0.05, "triangle");
+      say(hit.mult > 1 ? [basketGame.count + "こ目もす！", hit.mult + "ばいもす！"]
+        : [basketGame.count + "こ目もす！"]);
       state.hopT = clockTime;
       if (countedObj.mesh) recycleExtraAcorn(countedObj);
       else { handAcornState.mode = "none"; handAcorn.visible = false; }
     }
   }
   function updateBasket(dt, t) {
-    if (basketGroup.visible) faceCamera(basketSign);
+    if (basketGroup.visible) {
+      faceCamera(basketSign);
+      basketLabels.forEach(function (l) { faceCamera(l); });
+    }
     if (!basketGame.active) {
       if (basketGroup.visible && basketGame.hideAt && t > basketGame.hideAt) basketGroup.visible = false;
       return;
@@ -2582,7 +2670,8 @@
     var left = Math.max(0, Math.ceil(basketGame.endsAt - t));
     if (left !== basketGame.signSec) {
       basketGame.signSec = left;
-      basketSign.userData.setText(["のこり " + left + "びょう", basketGame.count + "こ 入ったもす"]);
+      basketSign.userData.setText(["のこり " + left + "びょう",
+        basketGame.count + "こ・" + basketGame.score * 10 + "コインぶんもす"]);
     }
     extraAcorns.forEach(function (a) {
       if (a.mode === "flying") checkBasketScore(a.mesh, a.vel, a);
@@ -2612,7 +2701,7 @@
     blMesh.visible = false;
     scene.add(blMesh);
     blocks.push({ mesh: blMesh, mode: "idle", holder: null, vel: new THREE.Vector3(),
-      rotVel: new THREE.Vector3(), w: blW });
+      rotVel: new THREE.Vector3(), w: blW, viaRay: false, rayDist: 1 });
   }
   var blockSign = makeTextSign(0.58, 0.22);
   blockSign.visible = false;
@@ -2649,7 +2738,7 @@
     blockSign.position.set(blockGame.center.x, 0.95, blockGame.center.z);
     blockSign.visible = true;
     blockSign.userData.setText(["つみき もす", "たかく つんでほしいもす"]);
-    say(["つみき もす！", "にぎって つんで、", "くずれたら おわりもす"]);
+    say(["つみき もす！", "ゆびさして つかんで", "つんでほしいもす"]);
     sndMenu();
     showGamePanel("つみき: 「つむ」を おすと 1こ つめるよ。くずれたら おわり",
       [["つむ", autoStackBlock], ["おわる", function () { finishBlocks(false); }]]);
@@ -2714,12 +2803,46 @@
       }
     }
   }
+  function blockRayHit(h) {
+    // ポインターのレイに一番近い置いてある積み木（少し外れても拾えるよう余裕を持たせる）
+    if (!h || !h.active) return null;
+    var best = null, bestScore = 1e9;
+    blocks.forEach(function (b) {
+      if (b.mode !== "idle" || !b.mesh.visible) return;
+      tmpD.copy(b.mesh.position).sub(h.rayOrigin);
+      var along = tmpD.dot(h.rayDir);
+      if (along < 0.15 || along > 3.2) return;
+      var perp = Math.sqrt(Math.max(0, tmpD.lengthSq() - along * along));
+      if (perp > 0.17) return;
+      var score = perp * 3 + along * 0.1;
+      if (score < bestScore) { bestScore = score; best = { block: b, dist: along }; }
+    });
+    return best;
+  }
   function updateBlocks(dt, t) {
     if (blockSign.visible) faceCamera(blockSign);
+    // 指している積み木を少し大きくして分かるようにする
+    if (blockGame.active && !blockGame.held && !blockGame.collapsing) {
+      var hover = null;
+      holders.forEach(function (h) {
+        if (h.type !== "controller") return;
+        var hit = blockRayHit(h);
+        if (hit && !hover) hover = hit.block;
+      });
+      blocks.forEach(function (b) {
+        b.mesh.scale.setScalar(b === hover ? 1.12 : 1);
+      });
+    }
     blocks.forEach(function (b) {
       if (b.mode === "held" && b.holder) {
         if (!b.holder.active) { releaseBlock(b.holder); return; }
-        b.mesh.position.copy(b.holder.pos).addScaledVector(b.holder.normal, 0.05);
+        if (b.viaRay && b.holder.type === "controller") {
+          // ポインターの先で持つ（指す場所へついてくる）
+          tmpD.copy(b.holder.rayOrigin).addScaledVector(b.holder.rayDir, b.rayDist);
+          b.mesh.position.lerp(tmpD, Math.min(1, dt * 14));
+        } else {
+          b.mesh.position.copy(b.holder.pos).addScaledVector(b.holder.normal, 0.05);
+        }
         b.mesh.rotation.y += dt * 0.6;
       } else if (b.mode === "falling") {
         b.vel.y -= 5.5 * dt;
@@ -2742,18 +2865,29 @@
   }
   function grabBlock(h) {
     if (!blockGame.active || blockGame.collapsing || blockGame.held) return false;
-    var best = null, bestD = 0.34;
-    blocks.forEach(function (b) {
-      if (b.mode !== "idle") return;
-      var d = b.mesh.position.distanceTo(h.pos);
-      if (d < bestD) { bestD = d; best = b; }
-    });
+    var best = null, bestD = 0.34, viaRay = false, rayDist = 1;
+    // コントローラーはポインターで指して持てる（積み木の時だけ）
+    if (h.type === "controller") {
+      var hit = blockRayHit(h);
+      if (hit) { best = hit.block; viaRay = true; rayDist = clamp(hit.dist, 0.45, 1.9); }
+    }
+    if (!best) {
+      blocks.forEach(function (b) {
+        if (b.mode !== "idle") return;
+        var d = b.mesh.position.distanceTo(h.pos);
+        if (d < bestD) { bestD = d; best = b; }
+      });
+    }
     if (!best) return false;
     best.mode = "held";
     best.holder = h;
+    best.viaRay = viaRay;
+    best.rayDist = rayDist;
+    best.mesh.scale.setScalar(1.05);
     blockGame.held = best;
     h.hasAcorn = true;   // 持っている間は なでる判定と競合させない
     sndGrab();
+    if (h.type === "controller") pulse(h.rayObj);
     return true;
   }
   function releaseBlock(h) {
@@ -2761,6 +2895,8 @@
     if (!b || b.holder !== h) return false;
     blockGame.held = null;
     b.holder = null;
+    b.viaRay = false;
+    b.mesh.scale.setScalar(1);
     h.hasAcorn = false;
     var dx = b.mesh.position.x - blockGame.center.x;
     var dz = b.mesh.position.z - blockGame.center.z;
@@ -2986,6 +3122,14 @@
       pullFishing();
       return true;
     }
+    if (blockGame.active && h.type === "controller") {
+      if (blockGame.held && blockGame.held.holder === h) {
+        h.blockTriggerHeld = false;
+        releaseBlock(h);
+        return true;
+      }
+      if (grabBlock(h)) { h.blockTriggerHeld = true; return true; }
+    }
     if (gamble.active && gambleGroup.visible) {
       raycaster.set(h.rayOrigin, h.rayDir);
       var hits = raycaster.intersectObjects(gambleCards, false);
@@ -3080,7 +3224,9 @@
       bothPinchWas = false;
     }
 
-    if (left) {
+    // かごいれ中は歩行・回転を止める（その場から投げる）
+    var basketLock = typeof basketGame !== "undefined" && basketGame.active;
+    if (left && !basketLock) {
       var la = stickAxes(gamepadOf(left));
       var mx = deadZone(la[0]), my = deadZone(la[1]);
       if (mx !== 0 || my !== 0) {
@@ -3103,7 +3249,7 @@
         }
       }
     }
-    if (right) {
+    if (right && !basketLock) {
       var ra = stickAxes(gamepadOf(right));
       var tx = deadZone(ra[0]);
       if (tx !== 0) {
